@@ -18,7 +18,7 @@ cd odin-violet
 ./setup.sh
 ```
 
-Setup runs the tests, checks the VioletOS ABI, builds all four examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+Setup runs the tests, checks the VioletOS ABI, builds all five examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
 
 - **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
 - **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
@@ -34,12 +34,29 @@ Tap the switch to swap night and day. The installer targets the local emulator o
 
 | Example | Command | What to try |
 | --- | --- | --- |
+| Water | `./preview.sh native` | Native Faceplate Studio controls. Change the goal, add a glass and undo. |
 | Studio | `./preview.sh studio` | Toggle a day/night scene. Core only. |
 | Probe | `./preview.sh probe` | Tap to move the target. Check the runtime log for display, VSync, polling, system status and storage results. Writes /data/sdkprobe.check. |
 | Hello | `./preview.sh hello` | Tap a raylib planet to make it wink. |
 | Tiles | `./preview.sh tiles` | Tap the mint tile to move it and increase the SDL3 score. |
 
 For a local development window run `./mac.sh`. The Studio example shares its drawing and input code across the two platforms. `./mac.sh -define:SMOKE=true` presents one frame and exits. The desktop adapter simulates the screen and mouse input. Test actual device behavior in Preview or on a compatible phone.
+
+## Native Studio UI
+
+For native Violet controls, start with [Water](examples/native/main_linux.odin) and run `./preview.sh native`. The older `studio` shortcut still opens the hand-drawn day/night switch.
+
+```odin
+import ui "../../adapters/studio"
+
+// In your draw procedure, with c = display.canvas
+ui.page(c)
+ui.name(c, "Settings")
+ui.row(c, 108, "Language", "English")
+ui.key(c, 12, 608, 336, "Save")
+```
+
+Use the [Studio package guide](adapters/studio/README.md) for touch handling, typography, colours, controls and scroll effects. Draw in points, then call `v.show` from Odin. The native backend builds a static Rust bridge offline with Violet Agent’s bundled toolchain. No separate Rust installation is needed. Setup builds this example alongside the others. Individual core, raylib and sdl3 builds skip the bridge.
 
 ## Configuration
 
@@ -70,7 +87,7 @@ odin check "$app" -target:linux_arm64
 
 The examples import `../../violet` and `../../adapters/...` relative to their own directories. The macOS commands above copy the packages beside your app and shorten those paths to `import v "violet"` and `import host "adapters/desktop"`. A core-only app needs just the `violet/` directory, including `raw/`. Keep any adapters under `adapters/` beside `violet/` so their own imports resolve.
 
-The final argument chooses core, raylib or sdl3. App IDs are 1–12 lowercase letters, digits, underscores or hyphens and start with a letter or digit. Use a unique ID to avoid replacing an existing app. Example shortcuts are reserved when passed as the first argument. Use absolute paths for your own app.
+The final argument chooses core, native, raylib or sdl3. App IDs are 1–12 lowercase letters, digits, underscores or hyphens and start with a letter or digit. Use a unique ID to avoid replacing an existing app. Example shortcuts are reserved when passed as the first argument. Use absolute paths for your own app.
 
 Builds produce build/ID/ID-aarch64.elf and build/ID/ID.vbdl. The bundle includes the executable and optional manifest.txt from the app directory. Embed any assets in Odin using #load. The scripts use the official emulator_push.py transfer window and expect one live session in the selected profile. They do not flash hardware.
 
@@ -99,6 +116,6 @@ To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, s
 
 ## Verification
 
-`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The four examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
+`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The five examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
 
 No physical handset was tested. Camera, microphone, audio output, Bluetooth, haptics, live TCP and paired Agent requests still need device or service tests. Preview reported no GPU device. See [API.md](API.md) for the boundaries of each adapter.

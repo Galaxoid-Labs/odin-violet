@@ -1,6 +1,6 @@
 ---
 name: odin-violet
-description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
+description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, native Faceplate Studio UI, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
 ---
 
 # Odin for VioletOS
@@ -19,6 +19,14 @@ For a fresh checkout, read AGENTS.md and run `./setup.sh`. Setup also links the 
 - Use examples/hello for raylib ImageDraw operations and examples/tiles for SDL3 software rendering. Use examples/probe to diagnose devices and storage.
 - Put a new app in its own directory. Keep existing projects in place. Choose a unique lowercase ID of at most 12 characters. Reusing an installed ID updates that app and may resume its existing process.
 
+## Native Violet controls
+
+Use examples/native and the native backend for native Studio UI. Read adapters/studio/README.md and adapters/studio/studio.odin for signatures and defaults. Import ui "../../adapters/studio" alongside v "../../violet". The studio shortcut is the older core day/night example. The native shortcut launches Water.
+
+- Draw with ui.page, ui.name, ui.row, ui.key and other controls on the open display canvas. Present with v.show. Studio uses 360 × 800 logical points and a packed 720 × 1600 display. Keep the bottom 56 points clear. Convert control bounds with ui.rect and touch coordinates with f32(e.x)/ui.SCALE.
+- Own state and hit testing in Odin. Use v.button_event with a persistent v.Button, and pass pressed = button.held ? 1 : 0 to ui.key. Search and sliders only paint. Handle editing and dragging in the app.
+- The SDK builds its Rust bridge offline from VIOLET_OS using Violet Agent’s toolchain. Keep the bridge and Odin bindings at the same revision. Avoid global Rust installs. Use ./preview.sh tests/studio sdkuitest native to exercise the bridge when requested. Verify the success heading and components in a screenshot.
+
 ## Implement
 
 Resolve imports relative to the directory containing each Odin source file. The bundled examples use `import v "../../violet"` and `import raw "../../violet/raw"`. For a standalone app, copy the entire violet directory beside main.odin and use `import v "violet"`. Copy any needed adapters under a sibling adapters directory and adjust the app imports, for example `import host "adapters/desktop"`. Follow the README recipe when moving Studio. Keep core: and vendor: imports unchanged. Read the relevant declarations before calling the SDK. Return or handle .NONE and other POSIX results explicitly. Defer cleanup after successful acquisition. Keep borrowed pixels and response slices within their owners' lifetimes. For device commands use v.sys with caller-owned storage. Check the protocol response as well as the I/O error.
@@ -27,7 +35,7 @@ Present on changes and on focus gain, stop on quit, and avoid spinning on an emp
 
 ## Build and verify
 
-Set APP to the app directory, ID to the package ID and BACKEND to core, raylib or sdl3. Use absolute paths for external sources.
+Set APP to the app directory, ID to the package ID and BACKEND to core, native, raylib or sdl3. Use absolute paths for external sources.
 
 ```sh
 source scripts/environment.sh

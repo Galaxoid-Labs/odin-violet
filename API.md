@@ -55,3 +55,7 @@ Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys
 [raw/abi.odin](violet/raw/abi.odin) mirrors the seven records in runtime/open/abi.rs and declares paths for the extra runtime devices. Use raw.open(.System, {.RDWR}), raw.ioctl, raw.read, raw.read_exact and raw.write_all for new interfaces. raw.open also identifies system-only devices such as HCI and biometrics. The runtime enforces access. A path declaration grants no permission.
 
 The raylib adapter exposes a borrowed image and color conversion for CPU ImageDraw operations. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.
+
+## Native Studio
+
+[Studio API and examples](adapters/studio/README.md) cover the native backend, UI controls, typography, layout and scroll effects. The package lives in adapters/studio. The Water example runs with `./preview.sh native`. The existing studio shortcut is a core-only drawing demo.

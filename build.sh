@@ -4,11 +4,12 @@ root="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
   hello) src="$root/examples/hello"; name=sdkhello; backend=raylib ;;
   studio) src="$root/examples/studio"; name=sdkstudio; backend=core ;;
+  files) src="$root/examples/files"; name=sdktally; backend=native ;;
   online) src="$root/examples/online"; name=sdkonline; backend=native ;;
   native) src="$root/examples/native"; name=sdkwater; backend=native ;;
   probe) src="$root/examples/probe"; name=sdkprobe; backend=core ;;
   tiles) src="$root/examples/tiles"; name=sdktiles; backend=sdl3 ;;
-  *) src="$(cd "${1:?use hello, probe, studio, native, online, tiles or an app directory}" && pwd)"
+  *) src="$(cd "${1:?use hello, probe, studio, native, files, online, tiles or an app directory}" && pwd)"
      name="${2:?provide an app id}"; backend="${3:-core}" ;;
 esac
 [[ "$name" =~ ^[a-z0-9][a-z0-9_-]{0,11}$ ]] || { echo "Invalid package name" >&2; exit 1; }

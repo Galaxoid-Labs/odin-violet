@@ -2,7 +2,7 @@
 
 Build native VioletOS apps and games in Odin on a Mac. The core package talks to the Open Runtime through Odin's POSIX bindings and a small foreign declaration for ioctl. No Rust compiler, custom C bridge or graphics dependency is required for the core.
 
-[API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
+[Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
 
 ## First run
 
@@ -18,7 +18,7 @@ cd odin-violet
 ./setup.sh
 ```
 
-Setup runs the tests, checks the VioletOS ABI, builds all six examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+Setup runs the tests, checks the VioletOS ABI, builds all seven examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
 
 - **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
 - **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
@@ -35,6 +35,7 @@ Tap the switch to swap night and day. The installer targets the local emulator o
 | Example | Command | What to try |
 | --- | --- | --- |
 | Network Lab | `./preview.sh online` | Fetch example.com, then exchange messages over a secure WebSocket. |
+| Tally | `./preview.sh files` | Add a few counts, save and exit, then relaunch to verify persistence. |
 | Water | `./preview.sh native` | Native Faceplate Studio controls. Change the goal, add a glass and undo. |
 | Studio | `./preview.sh studio` | Toggle a day/night scene. Core only. |
 | Probe | `./preview.sh probe` | Tap to move the target. Check the runtime log for display, VSync, polling, system status and storage results. Writes /data/sdkprobe.check. |
@@ -59,6 +60,10 @@ ui.key(c, 12, 608, 336, "Save")
 
 Use the [Studio package guide](adapters/studio/README.md) for touch handling, typography, colours, controls and scroll effects. Draw in points, then call `v.show` from Odin. Studio alone builds a static Rust bridge offline with Violet Agent’s bundled toolchain. No separate Rust installation is needed. Setup builds this example alongside the others. Apps without Studio, HTTP or WebSocket calls skip the Rust bridge.
 
+## Files and persistence
+
+Use [violet/fs](violet/fs/README.md) for app-private files, streaming, JSON settings, directory traversal, usage reporting and recoverable saves. Paths are relative to /data and must start with the installed app ID. No extra capability is needed. [Tally](examples/files/main_linux.odin) demonstrates an alternating two-file journal. Run `./preview.sh files` to try it.
+
 ## Networking and background work
 
 Start with [Network Lab](examples/online/main_linux.odin). Add `caps: net` to manifest.txt and run `./preview.sh online`. The example only contacts the public endpoints after you tap a button.
@@ -66,7 +71,7 @@ Start with [Network Lab](examples/online/main_linux.odin). Add `caps: net` to ma
 | Package | Use it for |
 | --- | --- |
 | [violet/net](violet/net) | IPv4 DNS, TCP, UDP, async dialing and polling |
-| [violet/async](violet/async) | Background jobs, cancellation and completion descriptors |
+| [violet/async](violet/async) | [Jobs, worker pools, timers, epoll watches and cross-thread callbacks](violet/async/README.md) |
 | [violet/http](violet/http) | HTTPS requests, headers, streaming and async responses |
 | [violet/websocket](violet/websocket) | Async WS and WSS, text, binary, ping and pong |
 
@@ -128,8 +133,14 @@ Links follow updates to this checkout. Running setup again preserves existing fi
 
 To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, start a new session and ask “Use $odin-violet to make a pocket stopwatch and verify start and stop in Preview.”
 
+## Compatibility in Preview
+
+Run `./compat.sh` with one Violet Agent Preview session to build and launch the seven test apps. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **171 passing checks and 15 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
+
+Use the SDK for DNS and jobs. Use violet/fs for larger files. The tests verified 70,000 bytes through a second descriptor, while core:os file helpers failed even for small files. A successful compiler check alone cannot establish runtime support.
+
 ## Verification
 
-`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The six examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
+`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The seven examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
 
 No physical handset was tested. Camera, microphone, audio output, Bluetooth, haptics and paired Agent requests still need device or service tests. Preview reported no GPU device. See [API.md](API.md) for the boundaries of each adapter.

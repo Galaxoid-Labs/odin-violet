@@ -56,9 +56,17 @@ Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys
 
 The raylib adapter exposes a borrowed image and color conversion for CPU ImageDraw operations. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.
 
+## Filesystem
+
+[File operations and persistence](violet/fs/README.md) cover descriptor I/O, copy, replacement, JSON, alternating snapshots, folders and usage reporting. Import fs "violet/fs" for a standalone app. The v.save limit applies only to the original helper.
+
+## Standard library compatibility
+
+See [Compatibility](COMPATIBILITY.md) and the [per-operation results](tests/compat/baseline.tsv). The 4,096-byte save limit belongs to the SDK helper. The Preview suite verified larger transfers using core:sys/posix and violet/raw. On the tested target core:os open can fail after creating a file, and statx is unavailable. Use violet/net for hostname resolution and violet/async for workers.
+
 ## Networking
 
-See [Networking on VioletOS](NETWORKING.md) for all four packages and their cleanup rules. Use [net](violet/net/net.odin) for sockets, [async](violet/async/async.odin) for pollable jobs, [http](violet/http/http.odin) for native HTTPS and [websocket](violet/websocket/websocket.odin) for background WS and WSS. Declare `caps: net` for network access. The low-level v.connect_tcp helper remains available.
+See [Networking on VioletOS](NETWORKING.md) for all four packages and their cleanup rules. Use [net](violet/net/net.odin) for sockets, [async](violet/async/README.md) for jobs, worker pools, epoll watches, timers and cross-thread callbacks, [http](violet/http/http.odin) for native HTTPS and [websocket](violet/websocket/websocket.odin) for background WS and WSS. Declare `caps: net` for network access. The low-level v.connect_tcp helper remains available.
 
 ## Native Studio
 

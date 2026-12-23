@@ -27,7 +27,14 @@ check_jobs :: proc() -> bool {
 	return true
 }
 
-check_udp :: proc() -> bool {
+udp_ready :: proc(loop: ^jobs.Loop, event: jobs.Event, data: rawptr) {
+	(^bool)(data)^ = event.readable && !event.failed
+}
+
+check_udp :: proc() -> bool {return udp_roundtrip(false)}
+check_async_udp :: proc() -> bool {return udp_roundtrip(true)}
+
+udp_roundtrip :: proc(use_loop: bool) -> bool {
 	s, e := net.bind_udp(37913, n.IP4_Loopback)
 	if e != nil {return false}
 	defer net.close(s)
@@ -36,8 +43,20 @@ check_udp :: proc() -> bool {
 	defer net.close(t)
 	payload := [4]byte{1, 2, 0, 4}
 	sent, se := net.send_udp(t, payload[:], {address = n.IP4_Loopback, port = 37913})
-	ok, pe := net.wait(s, 2000)
-	if sent != 4 || se != nil || !ok || pe != .NONE {return false}
+	ok := false
+	if use_loop {
+		loop: jobs.Loop
+		if jobs.loop_init(&loop) != .NONE {return false}
+		defer jobs.loop_destroy(&loop)
+		id, err := jobs.watch(&loop, net.fd(s), {.Read}, udp_ready, rawptr(&ok))
+		if err != .NONE {return false}
+		n_events, run_err := jobs.run_once(&loop, 2000)
+		if jobs.remove(&loop, id) != .NONE || run_err != .NONE || n_events != 1 {return false}
+	} else {
+		ready, pe := net.wait(s, 2000)
+		ok = ready && pe == .NONE
+	}
+	if sent != 4 || se != nil || !ok {return false}
 	buf: [4]byte
 	count, _, re := net.recv_udp(s, buf[:])
 	return count == 4 && re == nil && payload == buf
@@ -178,6 +197,7 @@ main :: proc() {
 	tests := [?]struct {name: string, run: proc() -> bool}{
 		{"jobs", check_jobs},
 		{"UDP", check_udp},
+		{"async_udp", check_async_udp},
 		{"TCP", check_tcp},
 		{"HTTPS", check_http},
 		{"WS", check_local},

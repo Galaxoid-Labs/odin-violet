@@ -8,6 +8,7 @@ case "${1:-}" in
   hello) name=sdkhello; title="SDK Hello" ;;
   tiles) name=sdktiles; title="SDK Tiles" ;;
   studio) name=sdkstudio; title="SDK Studio" ;;
+  files) name=sdktally; title="SDK Tally" ;;
   online) name=sdkonline; title="SDK Online" ;;
   native) name=sdkwater; title="SDK Water" ;;
   probe) name=sdkprobe; title="SDK Probe" ;;

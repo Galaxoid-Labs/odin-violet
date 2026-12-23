@@ -100,11 +100,15 @@ read_chat :: proc() {
 
 ## Sockets
 
-`net.resolve(host, port)` uses IPv4 getaddrinfo. Violet returns process-local address aliases. Resolve again after restart. The default Odin resolver expects /etc/resolv.conf, which was absent in the tested Preview. Standard net socket types and errors are shared with core:net.
+`net.resolve(host, port)` uses IPv4 getaddrinfo. Violet returns process-local address aliases. Resolve again after restart. Preview supplies /etc/resolv.conf and /etc/hosts. POSIX read both files, but the default Odin resolver failed when core:os tried to read the configuration. Standard net socket types and errors are shared with core:net.
 
 - Use `dial_tcp(host, port)` for blocking connects. For async DNS and connection, start `dial_async(&dial, host, port)` on a net.Dial, wait for `jobs.ready(&dial.job)`, then call `net.finish(&dial)`. Finish blocks if called early. Close the returned socket. Use `net.discard(&dial)` for abandoned work.
 - send_all and recv_exact return counts as well as errors. Handle partial transfers, EOF and nonblocking retries. Use set_blocking, wait, fd and poll for readiness. wait defaults to an immediate readability check. Pass writable = true to check output. A hangup can also wake the poll.
 - listen_tcp, accept_tcp, send_tcp, recv_tcp, bound_endpoint, peer_endpoint, set_option, shutdown and close use core:net semantics. Use open_udp or bind_udp with send_udp and recv_udp. Test UDP on Wi-Fi. Phone Internet has TCP relay limitations. IPv6-only destinations are outside this package.
+
+## Timers, sockets and pools
+
+See the [async guide](violet/async/README.md) for lifecycle and callback examples. Register a nonblocking socket with `jobs.watch(&loop, net.fd(socket), {.Read}, callback, data)`. In a UI call `jobs.run_once(&loop, 0)` each frame. Enable write readiness only while sending. Remove watches before closing sockets. The [UDP probe](tests/network/main_linux.odin) exercises this path in Preview.
 
 ## Background jobs and core:thread
 

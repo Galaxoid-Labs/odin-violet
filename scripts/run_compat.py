@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Build and run the SDK probes. Only fresh process output counts."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+profile = Path(os.environ.get("VIOLET_AGENT_SUPPORT_DIR", Path.home() / "Library/Application Support/Violet Agent"))
+log = profile / "emulator/logs/runtime.log"
+out = Path("build/compatibility")
+out.mkdir(parents=True, exist_ok=True)
+suites = [
+    ("tests/compat", "sdkcompat", "core"),
+    ("tests/fs", "sdkfsprobe", "core"),
+    ("tests/async", "sdkasync", "core"),
+    ("tests/compat/raylib", "sdkcpray", "raylib"),
+    ("tests/compat/sdl3", "sdkcpsdl", "sdl3"),
+    ("tests/compat/native", "sdkcpui", "native"),
+    ("tests/network", "odnetlab", "core"),
+]
+
+def run(path, app, backend):
+    print(f"Running {path} in Preview", flush=True)
+    start = log.stat().st_size if log.exists() else 0
+    with (out / f"{app}.build.log").open("wb") as f:
+        subprocess.run(["./preview.sh", path, app, backend], stdout=f, stderr=subprocess.STDOUT,
+                       check=True, timeout=300)
+    deadline = time.monotonic() + 120
+    prompt = False
+    while time.monotonic() < deadline:
+        with log.open("rb") as stream:
+            stream.seek(start)
+            text = stream.read().decode(errors="replace")
+        launch = re.search(rf"started /apps/{app}/bin/{app} as pid (\d+)", text)
+        if launch:
+            pid = launch[1]
+            text = text[launch.end():]
+            if not prompt and f"policy: {app}" in text:
+                print(f"Check Preview for a network permission prompt for {app}", flush=True)
+                prompt = True
+            done = re.search(rf"{app} \(pid {pid}\) exited with status (\d+)", text)
+            if done:
+                text = text[:done.start()]
+                lines = [s for s in text.splitlines() if s.startswith(("ODCOMPAT ", "NETWORK "))]
+                (out / f"{app}.log").write_text("\n".join(lines)+"\n")
+                if done[1] != "0":
+                    raise ValueError(f"exit {done[1]}")
+                if app == "odnetlab":
+                    if "NETWORK all checks passed" not in lines:
+                        raise ValueError("missing network success marker")
+                    return {f"network.{name}":"PASS" for name in re.findall(r"^NETWORK (\w+) true$",text,re.M)}
+                results = {key:state for state,key in re.findall(r"^ODCOMPAT (PASS|FAIL) (\S+)$",text,re.M)}
+                end = re.search(r"^ODCOMPAT END (\d+) (\d+)$",text,re.M)
+                if "ODCOMPAT BEGIN" not in lines or not end or [list(results.values()).count(s) for s in ("PASS","FAIL")] != list(map(int,end.groups())):
+                    raise ValueError("incomplete or duplicate results")
+                return results
+        time.sleep(.25)
+    raise TimeoutError("no completed fresh process in runtime.log")
+
+results = {}
+errors = []
+for suite in suites:
+    try:
+        results.update(run(*suite))
+    except (OSError, subprocess.SubprocessError, ValueError, TimeoutError) as err:
+        errors.append(f"{suite[1]}: {err}")
+
+report = out / "runtime.tsv"
+report.write_text("".join(f"{k}\t{v}\n" for k,v in sorted(results.items())))
+print(f"{sum(v == 'PASS' for v in results.values())}/{len(results)} passed. See {report}")
+for key, status in sorted(results.items()):
+    if status == "FAIL":
+        print(f"  failed: {key}")
+baseline = Path("tests/compat/baseline.tsv")
+expected = dict(line.split() for line in baseline.read_text().splitlines())
+for key in sorted(results.keys() | expected.keys()):
+    if expected.get(key) != results.get(key):
+        errors.append(f"{key}: {expected.get(key)} -> {results.get(key)}")
+for err in errors:
+    print(err, file=sys.stderr)
+sys.exit(bool(errors))

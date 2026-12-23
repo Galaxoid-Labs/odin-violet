@@ -1,6 +1,8 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p build
-odin build examples/studio -minimum-os-version:"$(sw_vers -productVersion)" -extra-linker-flags:"-L$(brew --prefix sdl3)/lib" -out:build/studio "$@"
+source scripts/environment.sh
+dir="$(bash scripts/sdl.sh mac)"
+odin build examples/studio -build-mode:obj -o:size -minimum-os-version:"$(sw_vers -productVersion)" -out:build/studio.o "$@"
+clang build/studio.o "$dir/libSDL3.dylib" -Wl,-rpath,"@executable_path/${dir#build/}" -o build/studio
 ./build/studio

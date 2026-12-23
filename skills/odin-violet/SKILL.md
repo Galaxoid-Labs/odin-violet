@@ -9,6 +9,10 @@ description: Create, port, debug, or test Odin apps and games on VioletOS using 
 
 Use the checkout supplied by the user. Otherwise look at the parent of the skill's parent directory after resolving symlinks, then ODIN_VIOLET_ROOT or a nearby odin-violet checkout. Verify that build.sh, violet/raw/abi.odin and README.md exist together. If installed as a standalone copy, ask for the checkout only if it cannot be found. Read the checkout's README.md and API.md for current dependencies and supported calls. Run the following commands from the SDK root.
 
+## Set up the SDK
+
+For a fresh checkout, read AGENTS.md and run `./setup.sh`. Reuse the user’s installed Odin. Setup can bootstrap a local copy and uses Violet Agent’s bundled Python. Source `scripts/environment.sh` at the SDK root for direct compiler commands. The build scripts resolve pinned graphics dependencies from the active Odin bindings automatically. Do not substitute a desktop archive for the Violet musl build. Check missing pins against the official upstream releases before adding support.
+
 ## Choose an example
 
 - Start with examples/studio for a canvas and touch loop shared with macOS. Keep drawing and event handling in shared files. Use Odin's _linux.odin and _darwin.odin suffixes for platform entry points.
@@ -26,6 +30,7 @@ Present on changes and on focus gain, stop on quit, and avoid spinning on an emp
 Set APP to the app directory, ID to the package ID and BACKEND to core, raylib or sdl3. Use absolute paths for external sources.
 
 ```sh
+source scripts/environment.sh
 odin check "$APP" -target:linux_arm64
 ./build.sh "$APP" "$ID" "$BACKEND"
 ./preview.sh "$APP" "$ID" "$BACKEND"

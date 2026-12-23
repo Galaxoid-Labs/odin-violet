@@ -10,6 +10,7 @@ run :: proc(
 	input: proc(e: v.Event),
 	smoke := false,
 ) -> bool {
+	if s.GetVersion() != s.VERSION {return false}
 	if !s.Init({.VIDEO}) {return false}
 	defer s.Quit()
 	w := s.CreateWindow(title, 324, 720, {.RESIZABLE})

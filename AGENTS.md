@@ -1,0 +1,10 @@
+# Set up odin-violet
+
+When a user asks to set up this repository, work from its root and run `./setup.sh`. Read [the SDK skill](skills/odin-violet/SKILL.md) for app development. The skill works directly from this checkout.
+
+- The supported host is an Apple Silicon Mac with Apple Command Line Tools and Violet Agent. If the tools are missing, explain how to finish the Apple installer. If Violet Agent has not finished Quick Start, check whether the user already has VioletOS elsewhere and set VIOLET_OS for that checkout. Do not replace an existing checkout.
+- Keep the user's Odin installation. Setup uses the compiler on PATH first. If absent, it downloads a verified compiler under build/tools. Use `source scripts/environment.sh` at the SDK root before standalone Odin commands in a fresh shell. The project scripts do this themselves.
+- Use the bundled Python and the available CMake. Setup reads Odin's vendor bindings and fetches the corresponding pinned raylib and SDL3 releases into build/deps. Avoid global package changes. Check the exact version if a new Odin release lacks a pin.
+- Verify that tests, ABI checks and all four app builds pass. Report the selected compiler and native dependency versions. Setup leaves Preview and connected phones alone.
+- For requests to show an example, open Preview and run `./preview.sh studio` when ready. Verify a tap on the switch changes the scene. The four sample IDs are listed in build.sh. Do not overwrite unrelated apps, reset storage or flash hardware.
+- For persistent skill installation follow the README instructions for the user's agent. Leave unrelated skills and existing files untouched.

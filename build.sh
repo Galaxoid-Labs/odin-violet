@@ -11,6 +11,7 @@ case "${1:-}" in
 esac
 [[ "$name" =~ ^[a-z0-9][a-z0-9_-]{0,11}$ ]] || { echo "Invalid package name" >&2; exit 1; }
 cd "$root"
+source scripts/environment.sh
 T="${VIOLET_TOOLCHAIN:-/Applications/Violet Agent.app/Contents/Resources/toolchain}"
 R="$T/sysroot/aarch64-unknown-linux-musl"
 V="${VIOLET_OS:-$HOME/Developer/VioletOS}"
@@ -21,11 +22,12 @@ objects=("$dir/main.o")
 case "$backend" in
   core) ;;
   raylib)
-    "$T/bin/clang" --target=aarch64-linux-musl --sysroot="$R" -Os -ffunction-sections -fdata-sections -c "${RAYLIB_SRC:-$HOME/Development/raylib/src}/rtextures.c" -o "$dir/ray.o"
+    ray="$(scripts/python.sh scripts/dependency.py raylib)"
+    "$T/bin/clang" --target=aarch64-linux-musl --sysroot="$R" -Os -ffunction-sections -fdata-sections -DSUPPORT_TRACELOG=0 -c "$ray/src/rtextures.c" -o "$dir/ray.o"
     objects+=("$dir/ray.o") ;;
   sdl3)
-    if [[ ! -f build/sdl/libSDL3.a ]]; then bash scripts/sdl.sh; fi
-    objects+=(build/sdl/libSDL3.a) ;;
+    sdl_lib="$(bash scripts/sdl.sh)"
+    objects+=("$sdl_lib") ;;
   *) echo "Expected core, raylib or sdl3" >&2; exit 1 ;;
 esac
 builtins=("$T"/lib/clang/*/lib/linux/libclang_rt.builtins-aarch64.a)
@@ -36,6 +38,6 @@ mkdir "$stage/bin"
 cp "$elf" "$stage/bin/$name"
 args=(--dir "$stage" --entry "bin/$name" -o "$dir/$name.vbdl")
 if [[ -f "$src/manifest.txt" ]]; then args+=(--manifest "$src/manifest.txt"); fi
-python3 "$V/tools/vbundle.py" "${args[@]}"
+scripts/python.sh "$V/tools/vbundle.py" "${args[@]}"
 unlink "$stage/bin/$name"
 rmdir "$stage/bin" "$stage"

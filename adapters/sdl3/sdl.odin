@@ -6,6 +6,7 @@ Surface :: struct {
 	renderer: ^s.Renderer,
 }
 create :: proc(c: v.Canvas) -> (Surface, bool) {
+	if s.GetVersion() != s.VERSION {return {}, false}
 	if c.width <= 0 ||
 	   c.height <= 0 ||
 	   c.width > c.stride ||

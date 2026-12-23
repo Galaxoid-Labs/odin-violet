@@ -6,15 +6,31 @@ Build native VioletOS apps and games in Odin on a Mac. The core package talks to
 
 ## First run
 
-Install Odin, Python 3 and Violet Agent for Mac. Finish Violet Agent setup and check that the VioletOS checkout contains tools/vbundle.py and tools/emulator_push.py. The tested combination was Apple Silicon, Odin dev-2026-11 (9a6991685) and VioletOS 0b23070. Run from this folder.
+On an Apple Silicon Mac, install Apple Command Line Tools or Xcode and finish Quick Start in Violet Agent. Then give your coding agent the following request.
+
+> Set up https://github.com/Galaxoid-Labs/odin-violet using its AGENTS.md, then show me Studio in Violet Agent Preview.
+
+You can also run the setup directly in Terminal.
 
 ```sh
-./test.sh
-./build.sh studio
+git clone https://github.com/Galaxoid-Labs/odin-violet.git
+cd odin-violet
+./setup.sh
+```
+
+Setup runs the tests, checks the VioletOS ABI and builds all four examples. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+
+- **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
+- **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
+- **Graphics** — The examples import Odin’s vendor bindings. The build reads their versions and fetches matching native sources for Violet’s ARM64 musl runtime. The tested pair is **raylib 6.2.0** and **SDL 3.4.18**. Core-only builds skip graphics dependencies. See [the pinned releases](scripts/dependency.py) for supported versions. A new binding version without a matching pin stops the graphics build.
+
+To try the switch example, open Violet Agent Preview and run the following command.
+
+```sh
 ./preview.sh studio
 ```
 
-Open Violet Agent Preview before the last command. Tap the switch to swap night and day. The installer targets the local emulator only. Using the same ID again updates the bundle. Preview can resume an older process, so check the runtime log for a fresh start when testing a change. Installing apps can cause the emulator to close background apps to free slots.
+Tap the switch to swap night and day. The installer targets the local emulator only. Using the same ID again updates the bundle. Preview can resume an older process, so check the runtime log for a fresh start when testing a change. Installing apps can cause the emulator to close background apps to free slots.
 
 | Example | Command | What to try |
 | --- | --- | --- |
@@ -23,7 +39,7 @@ Open Violet Agent Preview before the last command. Tap the switch to swap night 
 | Hello | `./preview.sh hello` | Tap a raylib planet to make it wink. |
 | Tiles | `./preview.sh tiles` | Tap the mint tile to move it and increase the SDL3 score. |
 
-For a local development window install SDL3 with Homebrew and run `./mac.sh`. The Studio example shares its drawing and input code across the two platforms. `./mac.sh -define:SMOKE=true` presents one frame and exits. The desktop adapter simulates the screen and mouse input. Test actual device behavior in Preview or on a compatible phone.
+For a local development window run `./mac.sh`. The Studio example shares its drawing and input code across the two platforms. `./mac.sh -define:SMOKE=true` presents one frame and exits. The desktop adapter simulates the screen and mouse input. Test actual device behavior in Preview or on a compatible phone.
 
 ## Configuration
 
@@ -34,16 +50,15 @@ Environment variables accept absolute paths. Defaults are relative to the curren
 | VIOLET_OS | ~/Developer/VioletOS | SDK reference, packaging and emulator tools |
 | VIOLET_TOOLCHAIN | /Applications/Violet Agent.app/Contents/Resources/toolchain | Bundled ARM64 musl sysroot, clang and linker |
 | VIOLET_AGENT_SUPPORT_DIR | ~/Library/Application Support/Violet Agent | Active Preview profile |
-| RAYLIB_SRC | ~/Development/raylib/src | Optional raylib 5.5 source directory containing rtextures.c |
-| SDL_SRC | ~/Development/SDL3 | Optional SDL 3.4.2 source root containing CMakeLists.txt |
 
-SDL3 cross-compilation also needs CMake. Set SDL_SRC before the first build. Subsequent builds reuse build/sdl/libSDL3.a. Run `bash scripts/sdl.sh` to rebuild it from the same source directory. A Mac Homebrew dynamic library cannot be linked into the phone binary. The SDK neither fetches nor redistributes these dependencies.
+For direct Odin commands in a fresh shell, run `source scripts/environment.sh` from the SDK root. The build scripts call this automatically. The Mac window links its own matching SDL build. VioletOS uses raylib’s CPU image operations and SDL’s software renderer. No raylib or SDL source paths need to be configured.
 
 ## Start an app outside the SDK
 
 From the SDK root, choose a fresh directory and ID. The following creates a working project from Studio.
 
 ```sh
+source scripts/environment.sh
 app="$(mktemp -d)"
 cp examples/studio/*.odin "$app/"
 cp -R violet adapters "$app/"

@@ -7,4 +7,4 @@ When a user asks to set up this repository, work from its root and run `./setup.
 - Use the bundled Python and the available CMake. Setup reads Odin's vendor bindings and fetches the corresponding pinned raylib and SDL3 releases into build/deps. Avoid global package changes. Check the exact version if a new Odin release lacks a pin.
 - Verify that tests, ABI checks and all four app builds pass. Report the selected compiler and native dependency versions. Setup leaves Preview and connected phones alone.
 - For requests to show an example, open Preview and run `./preview.sh studio` when ready. Verify a tap on the switch changes the scene. The four sample IDs are listed in build.sh. Do not overwrite unrelated apps, reset storage or flash hardware.
-- For persistent skill installation follow the README instructions for the user's agent. Leave unrelated skills and existing files untouched.
+- Setup links the SDK skill for detected Codex and Claude Code installations. Respect ODIN_VIOLET_SKIP_SKILLS=1. Report conflicts and preserve existing files and links.

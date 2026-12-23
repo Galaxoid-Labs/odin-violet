@@ -52,4 +52,7 @@ cmake --version
 for app in studio probe hello tiles; do
     ./build.sh "$app"
 done
+if [[ "${ODIN_VIOLET_SKIP_SKILLS:-0}" != 1 ]]; then
+    scripts/python.sh scripts/install_skills.py
+fi
 echo "Ready. Open Violet Agent Preview and run ./preview.sh studio"

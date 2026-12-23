@@ -5,6 +5,7 @@ source scripts/environment.sh
 mkdir -p build
 odin test violet -out:build/sdk-tests
 scripts/python.sh scripts/check_abi.py
+scripts/python.sh scripts/test_skills.py
 odin check violet -no-entry-point -target:linux_arm64 -vet
 for example in studio hello tiles probe; do
     odin check "examples/$example" -target:linux_arm64

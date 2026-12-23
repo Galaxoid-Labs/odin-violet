@@ -18,7 +18,7 @@ cd odin-violet
 ./setup.sh
 ```
 
-Setup runs the tests, checks the VioletOS ABI and builds all four examples. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+Setup runs the tests, checks the VioletOS ABI, builds all four examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
 
 - **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
 - **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
@@ -86,19 +86,16 @@ Other supported declarations include mic, camera, bluetooth and llm. Use v.conse
 
 ## Agent skill
 
-The included skill can be used with Codex or Claude Code. From the SDK root choose the appropriate command. Symlinks keep the guide alongside the source.
+After a successful build, setup looks for the `codex` and `claude` commands on PATH or their respective configuration directories. It creates a symlink to [skills/odin-violet](skills/odin-violet/SKILL.md) for each detected agent.
 
-```sh
-mkdir -p "$HOME/.codex/skills"
-ln -s "$PWD/skills/odin-violet" "$HOME/.codex/skills/odin-violet"
-```
+| Agent | Default link | Custom configuration root |
+| --- | --- | --- |
+| Codex | ~/.codex/skills/odin-violet | CODEX_HOME |
+| Claude Code | ~/.claude/skills/odin-violet | CLAUDE_CONFIG_DIR |
 
-```sh
-mkdir -p "$HOME/.claude/skills"
-ln -s "$PWD/skills/odin-violet" "$HOME/.claude/skills/odin-violet"
-```
+Links follow updates to this checkout. Running setup again preserves existing files, directories and links, including broken links. If you move the checkout, inspect the old link and remove it only if it was yours. Then run `scripts/python.sh scripts/install_skills.py` from the new checkout. The same command works after installing another agent.
 
-For a copied skill set ODIN_VIOLET_ROOT to the checkout or tell the agent where to find it. Try asking “Use $odin-violet to make a pocket stopwatch and verify start and stop in Preview.”
+To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, start a new session and ask “Use $odin-violet to make a pocket stopwatch and verify start and stop in Preview.”
 
 ## Verification
 

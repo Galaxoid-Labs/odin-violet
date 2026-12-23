@@ -4,6 +4,10 @@
 
 Studio paints into a Violet display owned by Odin. Your app controls layout, state, input, animation and presentation. The bridge calls the actual `violet::faceplate::studio` functions in your VioletOS checkout. It covers all 31 public functions and 27 design constants in the tested version, plus Faceplate icons and typography. It does not bind every other Faceplate module.
 
+## Keyboard and editable fields
+
+Open [Notes](../../examples/notes/main_linux.odin) with `./preview.sh notes`. See [Keyboard and text editing](KEYBOARD.md) for the native tray, UTF-8 editing operations, field modes, selection and the event loop. This uses Violet’s keyboard alongside Studio typography. The search control below remains a paint-only primitive.
+
 ## Run it
 
 From the SDK root with Violet Agent Preview running, use `./preview.sh native`. Tap Add a glass, change the daily goal and tap Undo. Water keeps its count in memory for this session.
@@ -108,4 +112,4 @@ fade_above :: proc(c: v.Canvas, y: f32, h: f32)
 
 ## Verification
 
-Run `./test.sh` for host tests and ARM64 type checks. Run `./preview.sh tests/studio sdkuitest native` to link and exercise the full bridge. Check for “Studio checks passed” and inspect the component gallery. This confirms execution and selected ABI results. It does not compare every pixel or establish phone performance.
+Run `./test.sh` for host tests and ARM64 type checks. Run `./preview.sh tests/studio sdkuitest native` to link and exercise the Studio drawing API. Check for “Studio checks passed” and inspect the component gallery. This confirms execution and selected ABI results. It does not compare every pixel or establish phone performance.

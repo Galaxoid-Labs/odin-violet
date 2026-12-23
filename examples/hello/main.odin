@@ -1,4 +1,5 @@
 package main
+import app "../../violet/app"
 
 import vr "../../adapters/raylib"
 import v "../../violet"
@@ -52,11 +53,11 @@ label :: proc(text: string, y, size: int, c: u32) {
 		x += 6 * size
 	}
 }
-draw :: proc(day: bool) {
+draw :: proc(awake: bool) {
 	sky: u32 = 0x100e28
-	light: u32 = day ? 0xffbd68 : 0x83f1db
-	shade: u32 = day ? 0xf17464 : 0x30adbb
-	ring: u32 = day ? 0x82f6ea : 0xffb176
+	light: u32 = awake ? 0xffbd68 : 0x83f1db
+	shade: u32 = awake ? 0xf17464 : 0x30adbb
+	ring: u32 = awake ? 0x82f6ea : 0xffb176
 	rl.ImageClearBackground(&screen, ink(sky))
 	for i in 0 ..< 90 {
 		x, y := (i * 317 + 23) % 720, 110 + (i * i * 19 + i * 113) % 1370
@@ -78,7 +79,7 @@ draw :: proc(day: bool) {
 			dot(268, 482, 18, 0xfff2d8)
 			dot(297, 459, 8, 0xfff2d8)
 			box(286, 530, 18, 39, sky)
-			if day {box(411, 549, 34, 12, sky)} else {box(416, 530, 18, 39, sky)}
+			if awake {box(411, 549, 34, 12, sky)} else {box(416, 530, 18, 39, sky)}
 			box(332, 594, 56, 11, sky)
 			box(321, 582, 11, 12, sky)
 			box(388, 582, 11, 12, sky)
@@ -95,29 +96,19 @@ draw :: proc(day: bool) {
 	box(170, 1310, 380, 92, 0x312852)
 	label("TAP PLANET", 1339, 5, 0xfff2dc)
 }
+day: bool
 main :: proc() {
-	d, err := v.open_display()
-	if err != .NONE {return}
-	defer v.close_display(&d)
-	events, event_err := v.open_events()
-	if event_err != .NONE {return}
-	defer v.close(events)
-	img, ok := vr.image(d.canvas)
-	if !ok {return}
-	screen = img
-	day := false
-	for {
-		draw(day)
-		if v.show(&d) != .NONE {return}
-		for {
-			e, err := v.next_event(events)
-			if err != .NONE {return}
-			if v.lifecycle(e) == .Quit {return}
-			if v.lifecycle(e) == .Focus_Gained {break}
-			if v.pressed({85, 380, 550, 420}, e) || v.pressed({170, 1310, 380, 92}, e) {
-				day = !day
-				break
-			}
-		}
-	}
+	app.run({
+		mode = .On_Demand,
+		init = proc(a: ^app.App) -> v.Error {
+			img, ok := vr.image(a.display.canvas)
+			if !ok {return .EINVAL}
+			screen = img
+			return .NONE
+		},
+		draw = proc(a: ^app.App) {draw(day)},
+		event = proc(a: ^app.App, e: v.Event) {
+			if v.pressed({85, 380, 550, 420}, e) || v.pressed({170, 1310, 380, 92}, e) {day = !day}
+		},
+	})
 }

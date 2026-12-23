@@ -1,6 +1,8 @@
 package main
 
 import "core:fmt"
+import mix "vendor:sdl3/mixer"
+import "core:time"
 import s "vendor:sdl3"
 import a "../../../adapters/sdl3"
 import v "../../../violet"
@@ -20,5 +22,48 @@ main :: proc() {
 	if a.present(surface, &d) != .NONE {return}
 	if d.pixels[300*d.stride+90] != 0xff0a141e {return}
 	fmt.println("ODCOMPAT PASS sdl3.software")
-	fmt.println("ODCOMPAT END 1 0")
+	if !audio_test() {fmt.println("AUDIO FAILED", s.GetError()); return}
+	fmt.println("ODCOMPAT END 3 0")
+}
+
+foreign import output "system:output"
+foreign output {
+	ov_audio_frames :: proc "c" () -> u64 ---
+}
+
+heard :: proc(before: u64) -> bool {
+	for _ in 0 ..< 100 {
+		if ov_audio_frames() > before {return true}
+		time.sleep(10*time.Millisecond)
+	}
+	return false
+}
+
+audio_test :: proc() -> bool {
+	if !s.Init({.AUDIO}) {return false}
+	defer s.Quit()
+	spec := s.AudioSpec{.S16, 1, 24000}
+	pcm: [4800]i16
+	for &x, i in pcm {x = i%60 < 30 ? 800 : -800}
+	{
+		stream := s.OpenAudioDeviceStream(s.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nil, nil)
+		if stream == nil {return false}
+		defer s.DestroyAudioStream(stream)
+		before := ov_audio_frames()
+		if !s.PutAudioStreamData(stream, &pcm, size_of(pcm)) || !s.ResumeAudioStreamDevice(stream) {return false}
+		if !heard(before) || s.GetAudioStreamQueued(stream) >= size_of(pcm) {return false}
+		fmt.println("ODCOMPAT PASS sdl3.stream")
+	}
+	if !mix.Init() {return false}
+	defer mix.Quit()
+	m := mix.CreateMixerDevice(s.AUDIO_DEVICE_DEFAULT_PLAYBACK, nil)
+	if m == nil {return false}
+	defer mix.DestroyMixer(m)
+	sound := mix.LoadRawAudio(m, &pcm, size_of(pcm), spec)
+	if sound == nil {return false}
+	defer mix.DestroyAudio(sound)
+	before := ov_audio_frames()
+	if !mix.PlayAudio(m, sound) || !heard(before) {return false}
+	fmt.println("ODCOMPAT PASS sdl3.mixer")
+	return true
 }

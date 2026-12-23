@@ -28,5 +28,8 @@ main :: proc() {
 	if c.pixels[750*d.stride+100] != ui.KEY || ui.width("Studio") <= 0 {return}
 	if v.show(&d) != .NONE {return}
 	fmt.println("ODCOMPAT PASS studio.key_text")
-	fmt.println("ODCOMPAT END 2 0")
+	editor_checks(c)
+	keyboard_checks(c)
+	notebook_checks()
+	fmt.println("ODCOMPAT END", total+2-failures, failures)
 }

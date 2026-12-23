@@ -5,6 +5,9 @@ source "$root/scripts/environment.sh"
 V="${VIOLET_OS:-$HOME/Developer/VioletOS}"
 S="${VIOLET_AGENT_SUPPORT_DIR:-$HOME/Library/Application Support/Violet Agent}"
 case "${1:-}" in
+  orbit) name=sdkorbit; title="Orbit" ;;
+  notes) name=sdknotes; title="Notes" ;;
+  audio) name=sdkaudio; title="Sound Lab" ;;
   hello) name=sdkhello; title="SDK Hello" ;;
   tiles) name=sdktiles; title="SDK Tiles" ;;
   studio) name=sdkstudio; title="SDK Studio" ;;

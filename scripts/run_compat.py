@@ -14,6 +14,8 @@ out.mkdir(parents=True, exist_ok=True)
 suites = [
     ("tests/compat", "sdkcompat", "core"),
     ("tests/fs", "sdkfsprobe", "core"),
+    ("tests/app", "sdkapptest", "core"),
+    ("tests/audio", "sdkaudiotest", "core"),
     ("tests/async", "sdkasync", "core"),
     ("tests/compat/raylib", "sdkcpray", "raylib"),
     ("tests/compat/sdl3", "sdkcpsdl", "sdl3"),
@@ -38,7 +40,7 @@ def run(path, app, backend):
             pid = launch[1]
             text = text[launch.end():]
             if not prompt and f"policy: {app}" in text:
-                print(f"Check Preview for a network permission prompt for {app}", flush=True)
+                print(f"Check Preview for a permission prompt for {app}", flush=True)
                 prompt = True
             done = re.search(rf"{app} \(pid {pid}\) exited with status (\d+)", text)
             if done:

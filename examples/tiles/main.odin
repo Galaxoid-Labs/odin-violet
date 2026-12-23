@@ -1,30 +1,22 @@
 package main
 import vs "../../adapters/sdl3"
 import v "../../violet"
+import app "../../violet/app"
+surface: vs.Surface
 main :: proc() {
-	d, err := v.open_display()
-	if err != .NONE {return}
-	defer v.close_display(&d)
-	events, event_err := v.open_events()
-	if event_err != .NONE {return}
-	defer v.close(events)
-	surface, ok := vs.create(d.canvas)
-	if !ok {return}
-	defer vs.destroy(&surface)
-	renderer = surface.renderer
-	target = 4
-	for {
-		draw()
-		if vs.present(surface, &d) != .NONE {return}
-		for {
-			e, err := v.next_event(events)
-			if err != .NONE {return}
-			if v.lifecycle(e) == .Quit {return}
-			if v.lifecycle(e) == .Focus_Gained {break}
-			if e.kind == .Touch_Down {
-				tap(int(e.x), int(e.y), int(e.timestamp_us))
-				break
-			}
-		}
-	}
+	app.run({
+		mode = .On_Demand,
+		init = proc(a: ^app.App) -> v.Error {
+			s, ok := vs.create(a.display.canvas)
+			if !ok {return .EIO}
+			surface, renderer, target = s, s.renderer, 4
+			return .NONE
+		},
+		draw = proc(a: ^app.App) {draw()},
+		present = proc(a: ^app.App) -> v.Error {return vs.present(surface, &a.display)},
+		event = proc(a: ^app.App, e: v.Event) {
+			if e.kind == .Touch_Down {tap(int(e.x), int(e.y), int(e.timestamp_us))}
+		},
+		shutdown = proc(a: ^app.App) {vs.destroy(&surface)},
+	})
 }

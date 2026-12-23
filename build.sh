@@ -2,6 +2,9 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
+  orbit) src="$root/examples/orbit"; name=sdkorbit; backend=native ;;
+  notes) src="$root/examples/notes"; name=sdknotes; backend=native ;;
+  audio) src="$root/examples/audio"; name=sdkaudio; backend=core ;;
   hello) src="$root/examples/hello"; name=sdkhello; backend=raylib ;;
   studio) src="$root/examples/studio"; name=sdkstudio; backend=core ;;
   files) src="$root/examples/files"; name=sdktally; backend=native ;;
@@ -9,7 +12,7 @@ case "${1:-}" in
   native) src="$root/examples/native"; name=sdkwater; backend=native ;;
   probe) src="$root/examples/probe"; name=sdkprobe; backend=core ;;
   tiles) src="$root/examples/tiles"; name=sdktiles; backend=sdl3 ;;
-  *) src="$(cd "${1:?use hello, probe, studio, native, files, online, tiles or an app directory}" && pwd)"
+  *) src="$(cd "${1:?use orbit, notes, audio, hello, probe, studio, native, files, online, tiles or an app directory}" && pwd)"
      name="${2:?provide an app id}"; backend="${3:-core}" ;;
 esac
 [[ "$name" =~ ^[a-z0-9][a-z0-9_-]{0,11}$ ]] || { echo "Invalid package name" >&2; exit 1; }
@@ -33,6 +36,13 @@ if [[ -n "$features" ]]; then
     bash scripts/bridge.sh "$features"
     objects+=("build/violet-bridge/target/aarch64-unknown-linux-musl/release/libviolet_bridge.a" "$T/lib/rustlib/aarch64-unknown-linux-musl/lib/self-contained/libunwind.a")
 fi
+cc=("$T/bin/clang" --target=aarch64-linux-musl --sysroot="$R" -Os -ffunction-sections -fdata-sections -Iviolet/audio)
+if [[ "$symbols" == *ova_* ]]; then
+    codecs="$(scripts/python.sh scripts/dependency.py raylib)"
+    "${cc[@]}" -I"$codecs/src/external" -c violet/audio/decoder.c -o "$dir/decoder.o"
+    "$T/bin/llvm-objcopy" -G ova_open -G ova_close -G ova_read -G ova_seek -G ova_length "$dir/decoder.o"
+    objects+=("$dir/decoder.o")
+fi
 case "$backend" in
   core) ;;
   native)
@@ -43,9 +53,22 @@ case "$backend" in
   raylib)
     ray="$(scripts/python.sh scripts/dependency.py raylib)"
     "$T/bin/clang" --target=aarch64-linux-musl --sysroot="$R" -Os -ffunction-sections -fdata-sections -DSUPPORT_TRACELOG=0 -c "$ray/src/rtextures.c" -o "$dir/ray.o"
-    objects+=("$dir/ray.o") ;;
+    objects+=("$dir/ray.o")
+    if grep -Eq ' (.*Audio.*|.*Music.*|.*Wave.*|.*Sound.*|.*MasterVolume|ov_audio_frames)$' <<<"$symbols"; then
+        "${cc[@]}" -I"$ray/src" -c adapters/raylib/audio.c -o "$dir/raudio.o"
+        objects+=("$dir/raudio.o")
+    fi ;;
   sdl3)
     sdl_lib="$(bash scripts/sdl.sh)"
+    sdl="$(scripts/python.sh scripts/dependency.py SDL)"
+    sdl_dir="${sdl_lib%/*}"
+    "${cc[@]}" -DUSING_GENERATED_CONFIG_H -DSDL_STATIC_LIB -DNDEBUG \
+        -I"$sdl_dir/include-config-release/build_config" -I"$sdl_dir/include-revision" \
+        -I"$sdl/include" -I"$sdl/src" -c adapters/sdl3/audio.c -o "$dir/sound.o"
+    objects+=("$dir/sound.o")
+    if [[ "$symbols" == *MIX_* ]]; then
+        objects+=("$(bash scripts/mixer.sh "$sdl_dir")")
+    fi
     objects+=("$sdl_lib") ;;
   *) echo "Expected core, native, raylib or sdl3" >&2; exit 1 ;;
 esac

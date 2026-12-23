@@ -2,6 +2,14 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Application framework
+
+- [violet/app](violet/app/README.md) owns display, events, epoll and frame pacing. Use .On_Demand for static UI. Supply update and fixed_step for deterministic simulation steps. Use request_frame for delayed redraws and quit for controlled shutdown.
+- [violet/gesture](violet/gesture/README.md) produces batches of gestures with monotonic timestamps. Use .Slots with multitouch enabled. Pass lifecycle events to clear captures.
+- [violet/assets](violet/assets/README.md) loads embedded or app-owned resources. Every acquired handle pins its payload until release. Call trim on low memory and destroy after all consumers have stopped.
+
+See [Orbit](examples/orbit/main_linux.odin) for all three packages together. The direct API below remains available.
+
 ## Display and events
 
 ```odin
@@ -50,6 +58,10 @@ main :: proc() {
 
 Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys, load, read_line, read_frame and receive_frame refer to caller storage and are invalidated by reuse.
 
+## Audio playback
+
+[Audio API and examples](violet/audio/README.md) cover 32 voices, streamed music, volume buses, pitch, pan, seek, looping, fades and offline rendering. Import `audio "../../violet/audio"` from examples. For direct vendor APIs select raylib or sdl3. The sdl3 backend links vendor:sdl3/mixer automatically when used. All device playback requires `caps: audio-out`.
+
 ## Direct bindings
 
 [raw/abi.odin](violet/raw/abi.odin) mirrors the seven records in runtime/open/abi.rs and declares paths for the extra runtime devices. Use raw.open(.System, {.RDWR}), raw.ioctl, raw.read, raw.read_exact and raw.write_all for new interfaces. raw.open also identifies system-only devices such as HCI and biometrics. The runtime enforces access. A path declaration grants no permission.
@@ -71,3 +83,8 @@ See [Networking on VioletOS](NETWORKING.md) for all four packages and their clea
 ## Native Studio
 
 [Studio API and examples](adapters/studio/README.md) cover the native backend, UI controls, typography, layout and scroll effects. The package lives in adapters/studio. The Water example runs with `./preview.sh native`. The existing studio shortcut is a core-only drawing demo.
+
+
+## Keyboard and text editing
+
+Use [Studio editing](adapters/studio/KEYBOARD.md) with the native backend. The caller owns the UTF-8 buffer and optional undo buffer in ui.Editor. Pair ui.field with ui.field_event and ui.draw_field. Route events through ui.keyboard_event first and use ui.keyboard_timeout with ui.keyboard_tick for repeats and animation. Release the focused keyboard with ui.blur. See [Notes](examples/notes/main_linux.odin) for the full loop and [the notebook format](examples/notes/notebook/storage.odin) for journal persistence.

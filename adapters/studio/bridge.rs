@@ -1,5 +1,6 @@
 //! Private C ABI. Borrow Odin's buffers only for the duration of each call.
-//! No Rust-owned objects or Rust-layout records cross this boundary.
+// Keyboard handles are opaque. Rust-layout records never cross the ABI.
+mod keyboard;
 use violet::{
     faceplate::{self as fp, studio as s, Typography},
     Canvas,

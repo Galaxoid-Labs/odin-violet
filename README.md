@@ -2,7 +2,11 @@
 
 Build native VioletOS apps and games in Odin on a Mac. The core package talks to the Open Runtime through Odin's POSIX bindings and a small foreign declaration for ioctl. No Rust compiler, custom C bridge or graphics dependency is required for the core.
 
-[Application services](APPLICATIONS.md) · [Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
+Start a native app with `./violet.sh new ../glweather --template dashboard`. The [six app templates](TEMPLATES.md) cover blank screens, navigation, SQLite, HTTP, dashboards and settings. The dashboard plots local sample data. See the guide for charts, offline caching and local time.
+
+For [VioletOS Store distribution](DISTRIBUTION.md), run `./violet.sh store ../glweather --repo OWNER/violetos-glweather --probe --preview`. This prepares the compiled ARM64 release asset, runs the Store selector offline and launches the asset in Preview. Publishing stays manual.
+
+[Packaging](PACKAGING.md) · [Application services](APPLICATIONS.md) · [Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
 
 ## First run
 
@@ -185,7 +189,7 @@ The examples import `../../violet` and `../../adapters/...` relative to their ow
 
 The final argument chooses core, native, raylib or sdl3. App IDs are 1–12 lowercase letters, digits, underscores or hyphens and start with a letter or digit. Use a unique ID to avoid replacing an existing app. Example shortcuts are reserved when passed as the first argument. Use absolute paths for your own app.
 
-Builds produce build/ID/ID-aarch64.elf and build/ID/ID.vbdl. The bundle includes the executable and optional manifest.txt from the app directory. Embed any assets in Odin using #load. The scripts use the official emulator_push.py transfer window and expect one live session in the selected profile. They do not flash hardware.
+Builds produce build/ID/ID-aarch64.elf and build/ID/ID.vbdl. The bundle includes the executable, metadata, an optional manifest and files from resources/. Run `./run.sh package` in a generated project for a release ZIP and `./run.sh inspect` to check the bundle. See [packaging and resources](PACKAGING.md). The scripts use the official emulator_push.py transfer window and expect one live session in the selected profile. They do not flash hardware.
 
 ## Permissions
 
@@ -212,7 +216,7 @@ To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, s
 
 ## Compatibility in Preview
 
-Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **571 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
+Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **608 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
 
 Use the SDK for DNS and jobs. Use violet/fs for larger files. The tests verified 70,000 bytes through a second descriptor, while core:os file helpers failed even for small files. A successful compiler check alone cannot establish runtime support.
 

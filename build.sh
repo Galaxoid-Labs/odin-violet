@@ -33,7 +33,7 @@ if [[ -n "${ODIN_VIOLET_WATCH:-}" ]]; then
     [[ "$ODIN_VIOLET_WATCH" =~ ^r[0-9a-f]{16}$ ]] || exit 1
     watch_flag="-define:VIOLET_WATCH=$name.ov:$ODIN_VIOLET_WATCH"
 fi
-odin build "$src" ${watch_flag:+"$watch_flag"} -target:linux_arm64 -build-mode:obj -o:size -out:"$dir/main.o"
+odin build "$src" "-define:VIOLET_BUNDLE_ROOT=/apps/$name" ${watch_flag:+"$watch_flag"} -target:linux_arm64 -build-mode:obj -o:size -out:"$dir/main.o"
 objects=("$dir/main.o")
 # Network calls are pulled in on demand for any graphics backend.
 symbols="$("$T/bin/llvm-nm" --undefined-only "$dir/main.o")"
@@ -119,11 +119,4 @@ fi
 builtins=("$T"/lib/clang/*/lib/linux/libclang_rt.builtins-aarch64.a)
 elf="$dir/$name-aarch64.elf"
 "$T/bin/ld.lld" -static --gc-sections -s -o "$elf" "$R/lib/crt1.o" "$R/lib/crti.o" "${objects[@]}" "$R/lib/libc.a" "${builtins[0]}" "$R/lib/crtn.o"
-stage="$(mktemp -d "$dir/stage.XXXXXX")"
-mkdir "$stage/bin"
-cp "$elf" "$stage/bin/$name"
-args=(--dir "$stage" --entry "bin/$name" -o "$dir/$name.vbdl")
-if [[ -f "$src/manifest.txt" ]]; then args+=(--manifest "$src/manifest.txt"); fi
-scripts/python.sh "$V/tools/vbundle.py" "${args[@]}"
-unlink "$stage/bin/$name"
-rmdir "$stage/bin" "$stage"
+scripts/python.sh scripts/package_app.py "$src" "$name" "$backend" "$elf" "$dir/$name.vbdl" "$V/tools/vbundle.py"

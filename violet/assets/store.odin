@@ -4,6 +4,7 @@ package assets
 import v ".."
 import audio "../audio"
 import fs "../fs"
+import resources "../resources"
 import "core:mem"
 import "core:strings"
 import "core:unicode/utf8"
@@ -20,9 +21,11 @@ Kind :: enum {
 Source :: struct {
 	name, path: string,
 	data:       []byte,
+	bundled: bool,
 }
 
 embedded :: proc(name: string, data: []byte) -> Source {return {name = name, data = data}}
+resource :: proc(path: string) -> Source {return {name = path, path = path, bundled = true}}
 file :: proc(path: string) -> Source {return {name = path, path = path}}
 
 Store :: struct {
@@ -32,6 +35,7 @@ Store :: struct {
 	serial:       u64,
 }
 Entry :: struct {
+	bundled: bool,
 	name:       string,
 	kind:       Kind,
 	id:         Handle,
@@ -157,7 +161,7 @@ acquire :: proc(
 	pinned := 0
 	for &e in s.entries {
 		if e.id == 0 {slot = &e; continue}
-		if e.kind == kind && e.name == source.name {
+		if e.kind == kind && e.name == source.name && e.bundled == source.bundled {
 			s.serial += 1
 			if e.refs == 0 {e.id = Handle(s.serial)}
 			e.stamp = s.serial
@@ -169,10 +173,15 @@ acquire :: proc(
 	if pinned >= s.budget {return 0, .ENOSPC}
 	context.allocator = s.allocator
 	src := source.data
-	if source.path != "" {src = fs.read_file(source.path, s.budget) or_return}
+	if source.bundled {
+		src = resources.load(source.path, s.budget) or_return
+	} else if source.path != "" {
+		src = fs.read_file(source.path, s.budget) or_return
+	}
 	defer {if source.path != "" {delete(src)}}
 	if len(src) > s.budget {return 0, .EFBIG}
 	item := Entry {
+		bundled = source.bundled,
 		kind = kind,
 		refs = 1,
 	}

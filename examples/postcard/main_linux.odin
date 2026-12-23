@@ -8,7 +8,9 @@ import hp "../../violet/haptics"
 import images "../../violet/images"
 import permissions "../../violet/permissions"
 import prefs "../../violet/preferences"
+import res "../../violet/resources"
 import "core:math"
+import "core:strings"
 import "core:time"
 
 Settings :: struct {
@@ -31,13 +33,8 @@ texts := [?]ui.Translation {
 	{"es", "Camera unavailable", "Cámara no disponible", ""},
 	{"es", "Waiting for permission", "Esperando permiso", ""},
 	{"es", "Could not save", "Error al guardar", ""},
-	{
-		"es",
-		"**Local only** • [Restore sample](reset)",
-		"**Solo local** • [Usar ejemplo](reset)",
-		"",
-	},
 }
+captions: [2]string
 tr :: proc(key: string) -> string {return ui.translate(
 		{entries = texts[:], locale = config.spanish ? "es" : "en"},
 		key,
@@ -85,6 +82,12 @@ sample :: proc() {
 }
 main :: proc() {
 	clock = time.tick_now()
+	en, en_err := res.load("captions/en.md", 4096)
+	defer delete(en)
+	es, es_err := res.load("captions/es.md", 4096)
+	defer delete(es)
+	if en_err != .NONE || es_err != .NONE {return}
+	captions = {strings.trim_space(string(en)), strings.trim_space(string(es))}
 	source_err, output_err: v.Error
 	source, source_err = images.create(400, 400)
 	defer images.free(&source)
@@ -184,12 +187,7 @@ draw :: proc(a: ^app.App) {
 	}
 	ui.focus_ring(&access, c, p.ink_1)
 	spans: [12]ui.Span
-	content, _ := ui.markdown(
-		tr("**Local only** • [Restore sample](reset)"),
-		spans[:],
-		p.ink_1,
-		p.ink_2,
-	)
+	content, _ := ui.markdown(captions[config.spanish ? 1 : 0], spans[:], p.ink_1, p.ink_2)
 	caption = ui.rich_layout(content, {18, 663, 328, 68}, runs[:])
 	ui.rich_draw(c, caption)
 	ui.home_indicator(c)

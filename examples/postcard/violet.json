@@ -1,0 +1,7 @@
+{
+  "id": "sdkpost",
+  "title": "Postcard",
+  "backend": "native",
+  "version": "1.0.0",
+  "description": "Rotate, mirror and save a local postcard."
+}

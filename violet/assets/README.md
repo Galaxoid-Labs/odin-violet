@@ -1,7 +1,7 @@
 # violet/assets
 
 A single-owner cache for app resources. Load embedded files with Odin's
-`#load` or use an app-owned path through violet/fs. No asset server or
+`#load`, use `assets.resource("art/icon.png")` for [bundled files](../../PACKAGING.md), or use an app-owned path through violet/fs. No asset server or
 additional build step is required. [Orbit](../../examples/orbit/main_linux.odin)
 loads one transparent sprite sheet and borrows four tiles.
 

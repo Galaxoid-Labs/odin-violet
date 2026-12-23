@@ -1,5 +1,9 @@
 # Set up odin-violet
 
+For distribution read [the release guide](DISTRIBUTION.md). Use store --probe to stage a compiled ARM64 asset. Public GitHub changes and USB transfers require explicit user direction.
+
+For task-specific starters, use [the template guide](TEMPLATES.md). Run `./violet.sh new ../glweather --template dashboard` for sample charts. Choose network for asynchronous HTTP with cache fallback.
+
 For a new native app follow [Your first native app](PROJECTS.md#your-first-native-app). Create a separate project with `./violet.sh new ../hydration --backend native` using a fresh name and unused ID. Verify the first interaction in Preview.
 
 When a user asks to set up this repository, work from its root and run `./setup.sh`. Read [the SDK skill](skills/odin-violet/SKILL.md) for app development. The skill works directly from this checkout.
@@ -85,3 +89,5 @@ For native app screens read [the widget guide](adapters/studio/WIDGETS.md). Test
 For motion controls read [violet/sensors](violet/sensors/README.md) and run `./preview.sh sensors` (Motion Lab, sdksensors). Test Device and Simulate separately. Verify tilt, Center, shake and Reset. Reserve claims about live readings for phone tests.
 
 Read [APPLICATIONS.md](APPLICATIONS.md) for the nine application service packages. Run `./preview.sh postcard` (sdkpost) and test with the built-in sample. Check saved language and rotation after Done and relaunch. Camera, location and Agent use require an intentional user action. See [Studio composition](adapters/studio/WIDGETS.md#compose-screens) for layout, localization, validation and accessibility.
+
+Read [PACKAGING.md](PACKAGING.md) for resource paths and metadata. For a release run ./run.sh package and ./run.sh inspect. Report the ZIP, VBDL and checksum. Distinguish the included PNG from Home artwork.

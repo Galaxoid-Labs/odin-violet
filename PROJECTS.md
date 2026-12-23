@@ -27,6 +27,10 @@ are refused. Projects contain editable Odin sources, violet.json, run.sh
 and a short README. Keep the SDK in the same relative location because
 both the launcher and imports refer to it.
 
+## Native templates
+
+Run `./violet.sh new ../glweather --template dashboard` for a sample forecast, then `cd ../glweather && ./run.sh preview`. The [template guide](TEMPLATES.md) covers blank, navigation, database, network, dashboard and settings. Each selects the native backend and creates project.odin with the title and ID.
+
 ## Your first native app
 
 Follow the [native starter](README.md#start-a-project). Open the generated folder in your editor. Its README describes the first interaction. AGENTS.md points to the SDK skill and CLAUDE.md imports those instructions. The SDK stays in its own checkout. No Odin collection flags are needed.
@@ -49,7 +53,13 @@ In `main_linux.odin`, follow the counter from input to screen.
 | Tilt and shakes | [Sensors](violet/sensors/README.md) | [Motion Lab](examples/sensors/main_linux.odin) |
 | Location | [Device access](API.md#location-and-motion) | [Location parser tests](violet/sdk_test.odin) |
 
+## Distribution
+
+Choose a matching repository at creation with `--repo OWNER/violetos-glweather`. Run `./run.sh store --probe --preview` to stage the ARM64 VBDL and try the exact file. See [distribution](DISTRIBUTION.md) for verify-store, source export, release requirements and phone dry runs.
+
 ## Commands
+
+- `./run.sh package` builds a release ZIP. `./run.sh inspect` verifies and lists the current bundle. See [packaging](PACKAGING.md) for metadata, title, icon, capabilities and runtime resources.
 
 - `./run.sh build` writes a normal bundle in the SDK's build/ID/ID.vbdl.
 - `./run.sh preview` builds and launches once. Close any prior instance

@@ -6,7 +6,7 @@ Use the generated project's relative imports. For example, from a sibling of the
 
 ## Permissions and manifests
 
-Place manifest.txt next to violet.json. See the [camera example](examples/postcard/manifest.txt). Declare only capabilities you use, and explain them in a `why:` line. The build includes the file automatically.
+Place manifest.txt next to violet.json or use [generated capabilities](PACKAGING.md#project-settings) in violet.json. See the [camera example](examples/postcard/manifest.txt). Declare only capabilities you use, and explain them in a `why:` line. The build includes the file automatically.
 
 | Manifest name | Odin capability | Typical action |
 | --- | --- | --- |

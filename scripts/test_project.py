@@ -26,6 +26,27 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual((path / "CLAUDE.md").read_text().strip(), "@AGENTS.md")
                 subprocess.run(["odin", "check", path, "-target:linux_arm64"], check=True)
 
+    def test_app_starters(self):
+        self.assertEqual(set(project.STARTERS), {
+            "blank", "navigation", "database", "network", "settings", "dashboard"
+        })
+        for name in project.STARTERS:
+            with self.subTest(template=name):
+                path = self.path / name
+                project.create(path, name, title='A "title"', template=name)
+                cfg = json.loads((path / "violet.json").read_text())
+                self.assertEqual(cfg["backend"], "native")
+                self.assertEqual(cfg.get("capabilities", []), ["net"] if name == "network" else [])
+                self.assertIn("TEMPLATES.md", (path / "README.md").read_text())
+                self.assertNotIn("sdk:", (path / "main_linux.odin").read_text())
+                subprocess.run(["odin", "check", path, "-target:linux_arm64", "-vet"], check=True)
+
+    def test_invalid_starters(self):
+        for backend, template in [(None, "missing"), ("raylib", "network"), ("core", "blank")]:
+            with self.assertRaises(ValueError):
+                project.create(self.path, "demo", backend, template=template)
+            self.assertFalse(self.path.exists())
+
     def test_preserve(self):
         self.path.mkdir()
         with self.assertRaises(FileExistsError):

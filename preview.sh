@@ -5,24 +5,25 @@ source "$root/scripts/environment.sh"
 V="${VIOLET_OS:-$HOME/Developer/VioletOS}"
 S="${VIOLET_AGENT_SUPPORT_DIR:-$HOME/Library/Application Support/Violet Agent}"
 case "${1:-}" in
-  orbit) name=sdkorbit; title="Orbit" ;;
-  sensors) name=sdksensors; title="Motion Lab" ;;
-  postcard) name=sdkpost; title="Postcard" ;;
-  sqlnotes) name=sdksqlnotes; title="SQL Notes" ;;
-  notes) name=sdknotes; title="Notes" ;;
-  audio) name=sdkaudio; title="Sound Lab" ;;
-  hello) name=sdkhello; title="SDK Hello" ;;
-  tiles) name=sdktiles; title="SDK Tiles" ;;
-  studio) name=sdkstudio; title="SDK Studio" ;;
-  files) name=sdktally; title="SDK Tally" ;;
-  online) name=sdkonline; title="SDK Online" ;;
-  gallery) name=sdkgallery; title="Components" ;;
-  cards) name=sdkcards; title="Practice" ;;
-  native) name=sdkwater; title="SDK Water" ;;
-  probe) name=sdkprobe; title="SDK Probe" ;;
-  *) name="${2:?provide an app id}"; title="$name" ;;
+  orbit) name=sdkorbit ;;
+  sensors) name=sdksensors ;;
+  postcard) name=sdkpost ;;
+  sqlnotes) name=sdksqlnotes ;;
+  notes) name=sdknotes ;;
+  audio) name=sdkaudio ;;
+  hello) name=sdkhello ;;
+  tiles) name=sdktiles ;;
+  studio) name=sdkstudio ;;
+  files) name=sdktally ;;
+  online) name=sdkonline ;;
+  gallery) name=sdkgallery ;;
+  cards) name=sdkcards ;;
+  native) name=sdkwater ;;
+  probe) name=sdkprobe ;;
+  *) name="${2:?provide an app id}" ;;
 esac
 bash "$root/build.sh" "$@"
+title=$("$root/scripts/python.sh" -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8"))["title"])' "$root/build/$name/$name.json")
 ram=("$S"/emulator/sessions/*/guest.ram)
 if [[ ${#ram[@]} != 1 || ! -f "${ram[0]}" ]]; then
   echo "Expected one active Violet Preview session" >&2; exit 1

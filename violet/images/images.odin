@@ -13,6 +13,7 @@ acquire :: assets.load_image
 release :: assets.release
 trim :: assets.trim
 image :: assets.image
+resource :: assets.resource
 file :: assets.file
 embedded :: assets.embedded
 Format :: enum {

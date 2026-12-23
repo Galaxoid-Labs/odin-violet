@@ -13,7 +13,12 @@ save_json :: proc(name: string, value: any) -> Error {
 	return write_file(name, data)
 }
 
-load_json :: proc(name: string, dst: ^$T, limit := DEFAULT_LIMIT, allocator := context.allocator) -> Error {
+load_json :: proc(
+	name: string,
+	dst: ^$T,
+	limit := DEFAULT_LIMIT,
+	allocator := context.allocator,
+) -> Error {
 	if dst == nil {return .EINVAL}
 	data := read_file(name, limit) or_return
 	defer delete(data)
@@ -29,9 +34,9 @@ HEADER :: 16
 
 @(private)
 Latest :: struct {
-	data: []byte,
+	data:     []byte,
 	sequence: u64,
-	index: int,
+	index:    int,
 }
 
 @(private)
@@ -46,17 +51,18 @@ slot_name :: proc(name: string, index: int) -> (string, Error) {
 
 @(private)
 latest :: proc(name: string, limit: int) -> (best: Latest, err: Error) {
-	if limit < 0 || limit > max(int)-HEADER {return {}, .EINVAL}
+	if limit < 0 || limit > max(int) - HEADER {return {}, .EINVAL}
 	found := false
 	for i in 0 ..< 2 {
 		path, pe := slot_name(name, i)
 		if pe != .NONE {delete(best.data); return {}, pe}
 		defer delete(path)
-		data, re := read_file(path, limit+HEADER)
+		data, re := read_file(path, limit + HEADER)
 		if re == .ENOENT {continue}
 		if re != .NONE {delete(best.data); return {}, re}
 		found = true
-		if len(data) >= HEADER && string(data[4:8]) == "OVJ1" &&
+		if len(data) >= HEADER &&
+		   string(data[4:8]) == "OVJ1" &&
 		   endian.unchecked_get_u32le(data) == hash.crc32(data[4:]) {
 			seq := endian.unchecked_get_u64le(data[8:])
 			if seq > best.sequence {
@@ -72,11 +78,19 @@ latest :: proc(name: string, limit: int) -> (best: Latest, err: Error) {
 }
 
 // Returns a borrowed slice of dst. ENOENT means no save, EIO means no intact copy.
-load_snapshot :: proc(name: string, dst: []byte, limit := DEFAULT_LIMIT) -> (data: []byte, generation: u64, err: Error) {
+load_snapshot :: proc(
+	name: string,
+	dst: []byte,
+	limit := DEFAULT_LIMIT,
+) -> (
+	data: []byte,
+	generation: u64,
+	err: Error,
+) {
 	best := latest(name, limit) or_return
 	if best.sequence == 0 {return nil, 0, .ENOENT}
 	defer delete(best.data)
-	if len(best.data)-HEADER > len(dst) {return nil, best.sequence, .ENOBUFS}
+	if len(best.data) - HEADER > len(dst) {return nil, best.sequence, .ENOBUFS}
 	n := copy(dst, best.data[HEADER:])
 	return dst[:n], best.sequence, .NONE
 }
@@ -88,14 +102,14 @@ save_snapshot :: proc(name: string, src: []byte, limit := DEFAULT_LIMIT) -> Erro
 	best := latest(name, limit) or_return
 	delete(best.data)
 	if best.sequence == max(u64) {return .EOVERFLOW}
-	index := best.sequence == 0 ? 0 : 1-best.index
+	index := best.sequence == 0 ? 0 : 1 - best.index
 	path := slot_name(name, index) or_return
 	defer delete(path)
-	data, ae := make([]byte, HEADER+len(src))
+	data, ae := make([]byte, HEADER + len(src))
 	if ae != nil {return .ENOMEM}
 	defer delete(data)
 	copy(data[4:8], "OVJ1")
-	_ = endian.put_u64(data[8:], .Little, best.sequence+1)
+	_ = endian.put_u64(data[8:], .Little, best.sequence + 1)
 	copy(data[HEADER:], src)
 	_ = endian.put_u32(data, .Little, hash.crc32(data[4:]))
 	f := open(path, .Replace) or_return
@@ -103,4 +117,15 @@ save_snapshot :: proc(name: string, src: []byte, limit := DEFAULT_LIMIT) -> Erro
 	if err == .NONE {err = flush(f)}
 	closed := close(&f)
 	return err == .NONE ? closed : err
+}
+
+// Remove both journal slots. Missing files are harmless.
+remove_snapshot :: proc(name: string) -> Error {
+	for i in 0 ..< 2 {
+		path := slot_name(name, i) or_return
+		defer delete(path)
+		e := remove(path)
+		if e != .NONE && e != .ENOENT {return e}
+	}
+	return .NONE
 }

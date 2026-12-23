@@ -2,6 +2,20 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Charts, cache and date utilities
+
+See the [starter guide](TEMPLATES.md#charts) for sample code and ownership rules.
+
+| Package | Entry points |
+| --- | --- |
+| [charts](violet/charts/charts.odin) | stats, domain, draw, point, index_at for CPU canvas plots |
+| [cache](violet/cache/cache.odin) | load, store, classify, remove for byte snapshots and due, begin, finish for monotonic refresh scheduling |
+| [datetime](violet/datetime/datetime.odin) | Import as dt for device_zone, fixed, offset_at, local, parse, format, days_in_month and network_age |
+
+## Packaged resources
+
+Use [violet/resources](violet/resources/resources.odin) for read-only bundle metadata and files. Call info with a temporary allocator or arena. Load small files with load, stream larger ones with open and read_at, and pass assets.resource to the asset cache. See [packaging](PACKAGING.md).
+
 ## Application services
 
 See [the application guide](APPLICATIONS.md) for permission prompts, ownership, fallback behavior and [Postcard](examples/postcard/main_linux.odin).

@@ -15,6 +15,10 @@ For a fresh checkout, read AGENTS.md and run `./setup.sh`. Setup also links the 
 
 ## Create an app for a user
 
+Read TEMPLATES.md for native projects. Use `./violet.sh new ../glweather --template dashboard` with a fresh path and ID. Choose blank for an empty canvas, navigation for tabs and sheets, database for a searchable SQLite editor, network for asynchronous HTTP and JSON, dashboard for charts and scrolling, or settings for localized preferences. Keep project.odin constants aligned with violet.json. Generate a project before compiling. Exercise the guide's interaction in Preview. Blank only draws a background and home indicator.
+
+For a weather app combine dashboard with network. The forecast is simulated. Replace the URL, schema, units and timestamps, declare net with an accurate reason and request location only when needed. Import violet/datetime as dt. Check network_age and device_zone, store UTC instants and format in the relevant zone. Use charts.DEFAULT with the same pixel rectangle and kind for drawing and hit testing. Use cache.load with an app-owned key and a bounded buffer. Copy borrowed data before reuse. Only store validated responses, respect stale expiry and pair cache.begin with cache.finish. Schedule active refresh using monotonic ticks and app.request_frame. Verify a fresh process can read the cache.
+
 For a new app with native controls, run `./violet.sh new ../hydration --backend native` from the SDK, substituting a fresh name and unused ID. Use PROJECTS.md for the walkthrough. Open the generated folder, read README.md and AGENTS.md, and edit main_linux.odin there. Run ./run.sh preview from the project. Verify a visible result after a tap and report the project path. Use ./run.sh watch for iterative editing. Preserve relative imports. For games choose raylib or sdl3 explicitly.
 
 For GPS or motion read API.md under Location and motion. Declare location in the project manifest only when required. Check both the error and the location state. Keep test fixes distinct and coordinates out of logs. Preview can report accel offline. Accelerometer data cannot supply gyroscope rotation rates.
@@ -34,6 +38,18 @@ For GPS or motion read API.md under Location and motion. Declare location in the
 - Read violet/gesture/README.md. Feed raw events including focus loss. Use the same monotonic clock for feed and tick. Consume all events in the returned batch. Pair multitouch = true with .Slots. Keep virtual sticks and action buttons bound to their own captured contacts.
 - Read violet/assets/README.md. Use assets.embedded with #load or assets.file with an app-owned path. Use a long-lived Store and keep handles pinned through drawing and playback. Release before unloading. Call assets.trim on low memory and assets.destroy after all consumers stop.
 - Use ./preview.sh tests/app sdkapptest core for the 70 lifecycle, profiling, animation, gesture and asset checks. The probe owns /data/sdkapptest.bin. Preview can run out of installed app slots. Reuse existing SDK IDs for their intended demos and preserve unrelated apps.
+
+## Packaging and resources
+
+Read PACKAGING.md and examples/postcard. Use --title on violet.sh new. Set title, version and optional author, description and icon in violet.json. Use either capabilities and why or manifest.txt. Package only public files in resources/. Keep credentials out. Use violet/resources.load for owned bytes, info with an arena, or assets.resource for cached content. The PNG icon ships in the bundle and release archive. Home chooses its own artwork.
+
+Run ./run.sh package for a fresh release, then ./run.sh inspect and check the chunk report. Older generated projects also accept these commands. For release requests report paths to the versioned ZIP, VBDL and JSON checksum catalog. Packaging alone does not publish or install on hardware.
+
+## Distribution and Store
+
+Read DISTRIBUTION.md. The handset Store downloads a compiled ID-aarch64.vbdl from GitHub. The companion source sharing helper only handles Python and Rust in the referenced checkout. Choose a fresh ID up to 12 bytes, check reserved and known names, and use `./violet.sh new ../glweather --template dashboard --repo OWNER/violetos-glweather`. Replace OWNER and the example ID. Keep project.odin and violet.json aligned. The repository name determines the Store ID. Use a unique prefix since owners can collide.
+
+Use `./violet.sh store APP --repo OWNER/violetos-ID --probe --preview` for a local Store build with simulated GitHub and installer replies and an exact Preview install. Verify visible behavior. Check ownership before --replace. Report paths under build/ID/store/VERSION/ and SHA-256. Recheck without rebuilding via verify-store APP. For public releases use the violetos topic, stable vVERSION tag and raw architecture-qualified VBDL. The normal ZIP is for transfer. Use verify-store APP --live only for a published repository. A passing fixture cannot prove Store discovery, live installation or signing. Use source APP for optional separate source export and review contents before sharing. Use phone APP --location HEX for a dry run. Never publish, change GitHub settings or use --send without explicit authorization. Mark phone behavior unverified until tested.
 
 ## Application services
 
@@ -118,7 +134,7 @@ Use fs.save_json and fs.load_json for settings. Use fs.save_snapshot and fs.load
 
 ## Odin compatibility
 
-Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 571 passes and 16 known failures across 587 checks. Recheck after changing Odin or VioletOS.
+Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 608 passes and 16 known failures across 624 checks. Recheck after changing Odin or VioletOS.
 
 - Use v.save and v.load for small app files. For larger files prefer violet/fs with app-owned names. Preview verified 70,000 bytes through a second descriptor. core:os open can create a file and then report Not_Exist because /proc/self/fd links are unavailable. statx and core:os directory enumeration also failed.
 - Use ordinary heap, fixed, TLSF, tracking and appropriately sized virtual arenas. Reset temporary allocations only after all users finish. Embed assets with #load and import registered image decoders. PNG, JPEG, BMP, QOI, PPM, TGA, gzip, zlib, raw DEFLATE, LZ4 and Shoco passed the tested cases.

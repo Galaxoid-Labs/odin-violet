@@ -1,0 +1,4 @@
+interface:
+  display_name: "Odin for VioletOS"
+  short_description: "Build and test VioletOS apps and games in Odin"
+  default_prompt: "Use $odin-violet to build an Odin app and test touch input in Violet Agent Preview."

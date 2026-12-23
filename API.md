@@ -1,0 +1,57 @@
+# Odin Violet API
+
+With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
+
+## Display and events
+
+```odin
+package main
+
+import v "violet"
+
+main :: proc() {
+    display, err := v.open_display()
+    if err != .NONE { return }
+    defer v.close_display(&display)
+
+    events, event_err := v.open_events()
+    if event_err != .NONE { return }
+    defer v.close(events)
+
+    color := v.rgb(120, 238, 202)
+    for {
+        v.clear_screen(display.canvas, 0xff17162d)
+        v.center_text(display.canvas, "HELLO VIOLET", 760, 8, color)
+        if v.show(&display) != .NONE { return }
+        e, read_err := v.next_event(events)
+        if read_err != .NONE || v.lifecycle(e) == .Quit { return }
+        if e.kind == .Touch_Down { color = v.rgb(255, 179, 110) }
+    }
+}
+```
+
+- [Display](violet/display.odin) owns the screen descriptor and first mapped surface. Close it once. Canvas copies borrow its memory. Pixels are 0xAARRGGBB words. Canvas.stride counts pixels, Surface_Info.stride_bytes counts bytes. Use present for a clipped Rect or show for a full frame. vsync queries the latest timestamp and period, or waits with wait=true.
+- next_event blocks by default. For animation use wait_readable with a timeout in milliseconds or open_events(nonblocking=true) and handle .EAGAIN. Repaint on focus gain, pause on focus loss, free caches on low memory and exit on quit. Reserve the top system band and bottom 112 pixels for system gestures.
+- [Input](violet/input.odin) supports primary touch, keys, pointer, text and lifecycle messages. After multitouch(true), feed slot events to update on a Touches value. pinch returns the first two active contacts' center and distance. Button tracks press, release and cancellation on focus loss.
+- [Drawing](violet/drawing.odin) includes clip, contains, pressed, fill_rect, circle, clear_screen and rgb. [Text](violet/text.odin) draws a small 5×7 uppercase font, digits and common punctuation. Unsupported glyphs display a question mark.
+
+## Services and data
+
+| Source | Calls and behavior |
+| --- | --- |
+| [System](violet/system.odin) | sys(line, buf) submits one command and returns borrowed text. Check for protocol errors even when I/O succeeded. field reads key=value pairs. command discards a reply and maps error responses to .EIO. Other calls include home, status, get_status, wifi, clock, wakelock, set_volume, consent and haptic. |
+| [Location](violet/location.odin) | get_location returns a state and coordinates. Distinguish Fix, Test_Fix, Acquiring, Denied and Unavailable. |
+| [Storage](violet/storage.odin) | save and load use the package ID or ID.suffix under /data. Limit the entire filename to 16 bytes and data to 4096 bytes. save truncates the destination. load borrows the supplied slice. |
+| [Media](violet/media.odin) | open_audio(1 or 2) configures 48 kHz signed 16-bit PCM. play accepts interleaved samples. Close audio.fd. open_microphone and record return 16 kHz mono samples. open_camera and read_frame use a caller-owned buffer of 32 bytes plus the raw frame. sample returns the top eight bits of a Bayer value. Reuse the buffer only after finishing with the frame. |
+| [Bluetooth](violet/devices.odin) | open_bluetooth is nonblocking. scan enables or disables discovery. send_line and read_line exchange BLE commands and replies. Handle .EAGAIN. Use commands like discover LINK or read LINK HANDLE after connecting. |
+| [Network](violet/connection.odin) | connect_tcp accepts four IPv4 octets and a host-order port. Use raw.read and raw.write_all for blocking stream I/O. This is plain TCP. DNS, HTTP and TLS are outside this helper. |
+| [Agent](violet/connection.odin) | With llm consent, open_agent, send_prompt, then receive_frame until a JSON message has t equal to done or error. Status messages may arrive first. Pass up to 1 MiB of response storage. Close after a framing error. send_frame also accepts custom headers or image data. Perform blocking calls off the UI loop. |
+| [GPU](violet/raw/gpu.odin) | open_gpu tries the DRM render node and Violet alias. gpu_id queries the chip. Raw structs cover buffers, queues, submissions, fences and presentation. A compatible GPU service is required. The SDK provides no shader compiler or accelerated SDL driver. |
+
+Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys, load, read_line, read_frame and receive_frame refer to caller storage and are invalidated by reuse.
+
+## Direct bindings
+
+[raw/abi.odin](violet/raw/abi.odin) mirrors the seven records in runtime/open/abi.rs and declares paths for the extra runtime devices. Use raw.open(.System, {.RDWR}), raw.ioctl, raw.read, raw.read_exact and raw.write_all for new interfaces. raw.open also identifies system-only devices such as HCI and biometrics. The runtime enforces access. A path declaration grants no permission.
+
+The raylib adapter exposes a borrowed image and color conversion for CPU ImageDraw operations. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.

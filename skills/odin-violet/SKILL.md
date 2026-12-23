@@ -29,6 +29,10 @@ For GPS or motion read API.md under Location and motion. Declare location in the
 - Use examples/hello for vendor:raylib Draw calls and examples/tiles for vendor:sdl3 renderer calls. Use examples/probe to diagnose devices and storage.
 - Start with ./violet.sh new ../myapp --backend core for a fresh project. See PROJECTS.md for templates and watch mode. Keep existing projects in place. Choose a unique lowercase ID of at most 12 characters. Reusing an installed ID updates that app and may resume its existing process.
 
+## Pull to refresh
+
+Read adapters/studio/REFRESH.md and templates/dashboard/main_linux.odin. Use ui.Refresh_Control with refresh_collection in place of collection_event. Start work once per .Refresh and call refresh_finish on every terminal path. Schedule nonnegative delays from both collection_tick and refresh_tick. Draw refresh_draw last. Pass {spinner_only = true} for a subtle 24-point spinner with system colors and no pill or labels. Provide separate error feedback. For custom scrolling use refresh_pull and start on .Released. Handle focus loss, reduction of motion and disabled or busy requests. Test short pulls, reversing before release, success, failure and mid-list scrolling in Preview. Keep horizontal chart selection separate from vertical scrolling.
+
 ## Lifecycle, gestures and assets
 
 - Start with examples/orbit for a fixed-step game or examples/native for on-demand UI. Run ./preview.sh orbit to check tap, drag, hold, double-tap and focus transitions. Read violet/app/README.md. Use app.run with a draw callback and let the framework present once. Supply a custom present for SDL3 as in examples/tiles.
@@ -134,7 +138,7 @@ Use fs.save_json and fs.load_json for settings. Use fs.save_snapshot and fs.load
 
 ## Odin compatibility
 
-Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 608 passes and 16 known failures across 624 checks. Recheck after changing Odin or VioletOS.
+Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 623 passes and 16 known failures across 639 checks. Recheck after changing Odin or VioletOS.
 
 - Use v.save and v.load for small app files. For larger files prefer violet/fs with app-owned names. Preview verified 70,000 bytes through a second descriptor. core:os open can create a file and then report Not_Exist because /proc/self/fd links are unavailable. statx and core:os directory enumeration also failed.
 - Use ordinary heap, fixed, TLSF, tracking and appropriately sized virtual arenas. Reset temporary allocations only after all users finish. Embed assets with #load and import registered image decoders. PNG, JPEG, BMP, QOI, PPM, TGA, gzip, zlib, raw DEFLATE, LZ4 and Shoco passed the tested cases.

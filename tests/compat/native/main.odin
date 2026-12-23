@@ -36,6 +36,7 @@ main :: proc() {
 	application_checks(c)
 	resource_checks()
  utility_checks()
+ refresh_checks(c)
 	editor_checks(c)
 	keyboard_checks(c)
 	notebook_checks()

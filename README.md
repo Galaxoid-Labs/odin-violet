@@ -6,7 +6,7 @@ Start a native app with `./violet.sh new ../glweather --template dashboard`. The
 
 For [VioletOS Store distribution](DISTRIBUTION.md), run `./violet.sh store ../glweather --repo OWNER/violetos-glweather --probe --preview`. This prepares the compiled ARM64 release asset, runs the Store selector offline and launches the asset in Preview. Publishing stays manual.
 
-[Packaging](PACKAGING.md) · [Application services](APPLICATIONS.md) · [Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
+[Pull to refresh](adapters/studio/REFRESH.md) · [Packaging](PACKAGING.md) · [Application services](APPLICATIONS.md) · [Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
 
 ## First run
 
@@ -216,7 +216,7 @@ To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, s
 
 ## Compatibility in Preview
 
-Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **608 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
+Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **623 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
 
 Use the SDK for DNS and jobs. Use violet/fs for larger files. The tests verified 70,000 bytes through a second descriptor, while core:os file helpers failed even for small files. A successful compiler check alone cannot establish runtime support.
 

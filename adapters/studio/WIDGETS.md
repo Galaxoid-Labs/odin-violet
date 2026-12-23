@@ -4,6 +4,8 @@ Run `./preview.sh gallery` with the native backend. Components has ten Essential
 
 ## Lists and grids
 
+For an animated pull indicator and completion feedback see [Pull to refresh](REFRESH.md). The following example uses the basic event-only API.
+
 Use a persistent [Collection](collection.odin) with one column for a list or several for a grid. Frame coordinates and row heights are logical points. Input remains in physical pixels.
 
 ```odin

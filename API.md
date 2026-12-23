@@ -2,6 +2,10 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Studio pull to refresh
+
+See [Refresh_Control](adapters/studio/REFRESH.md) for collection and custom-surface gestures, haptic cues, animated feedback, localized labels and async request completion.
+
 ## Charts, cache and date utilities
 
 See the [starter guide](TEMPLATES.md#charts) for sample code and ownership rules.

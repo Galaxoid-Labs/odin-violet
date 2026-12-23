@@ -23,7 +23,7 @@ All six use native Studio. Only network requests a capability (`net`). The exist
 
 ## Turning the dashboard into a weather app
 
-The dashboard uses simulated readings and a one-minute refresh while active. No coordinates leave the app. Keep its views, take the asynchronous request lifecycle from network, and replace the sample arrays only after validating timestamps, units and lengths. For a remote city, use the provider's offset for each forecast instant or a matching city rule. The device zone describes the phone. Allow manual city selection before adding [location access](API.md#location-and-motion).
+The dashboard uses [Refresh_Control](adapters/studio/REFRESH.md) on its chart and hourly list. It uses simulated readings and a one-minute refresh while active. No coordinates leave the app. Keep its views, take the asynchronous request lifecycle from network, and replace the sample arrays only after validating timestamps, units and lengths. For a remote city, use the provider's offset for each forecast instant or a matching city rule. The device zone describes the phone. Allow manual city selection before adding [location access](API.md#location-and-motion).
 
 ## Charts
 

@@ -19,6 +19,7 @@ metric, selected: int
 tabs, refresh: v.Button
 start_y: i32
 pulling: bool
+pull: ui.Refresh_Control
 
 plot: v.Rect
 kinds := [3]charts.Kind{.Line, .Bar, .Area}
@@ -34,17 +35,22 @@ main :: proc() {
 	refresh.bounds = ui.rect(12, 684, 336, 52)
 	ui.collection_init(&rows, {12, 526, 336, 144}, 8, 46, 1, 4)
 	defer ui.collection_destroy(&rows)
-	rows.refresh_distance = 32
+	pull.options.threshold = 32
 	zone = dt.device_zone()
 	updated = time.now()
 	timer.next = time.Minute
-	app.run({mode = .On_Demand, event = input, draw = draw})
+	app.run({mode = .On_Demand, event = input, draw = draw, pause = pause})
+}
+pause :: proc(a: ^app.App) {
+	pulling = false
+	ui.collection_cancel(&rows)
+	ui.refresh_cancel(&pull, time.tick_since(a.origin))
 }
 reload :: proc(a: ^app.App) {
 	updated = time.now()
 	zone = dt.device_zone()
 	cache.finish(&timer, time.tick_since(a.origin), true)
-	rows.refreshing = false
+	ui.refresh_finish(&pull, time.tick_since(a.origin))
 
 	for &row in series {
 		first := row[0]
@@ -56,13 +62,16 @@ reload :: proc(a: ^app.App) {
 input :: proc(a: ^app.App, e: v.Event) {
 	if v.button_event(&tabs, e) {metric = clamp(ui.segment_at(f32(e.x) / 2, 12, 336, 3), 0, 2)}
 	if v.button_event(&refresh, e) {reload(a); return}
-	result := ui.collection_event(&rows, e)
+	now := time.tick_since(a.origin)
+	result, _ := ui.refresh_collection(&pull, &rows, e, now)
 	if result.kind == .Select {selected = result.index}
 	if result.kind == .Refresh {reload(a)}
 	if e.kind == .Touch_Down {start_y = e.y; pulling = e.y > 340 && e.y < 1030}
-	if e.kind == .Touch_Up && pulling {
+	if pulling && (e.kind == .Touch_Move || e.kind == .Touch_Up) {
+		action := ui.refresh_pull(&pull, f32(e.y - start_y) / 4, e.kind == .Touch_Up, now)
+		if e.kind != .Touch_Up {return}
 		pulling = false
-		if e.y - start_y > 110 {reload(a); return}
+		if action == .Released {reload(a); return}
 		i := charts.index_at(plot, 8, int(e.x), kinds[metric])
 		if i >= 0 && e.y >= i32(plot.y) && e.y < i32(plot.y + plot.h) {selected = i}
 	}
@@ -136,5 +145,7 @@ draw :: proc(a: ^app.App) {
 	ui.label(c, "Tap a point or pull down to refresh", 16, 490, .Label, p.ink_2)
 	ui.collection_draw(&rows, c, row_draw)
 	ui.action_key(c, 12, 684, 336, 52, "Refresh sample", "", .Strong, refresh.held)
+	if wait := ui.refresh_tick(&pull, now); wait >= 0 {app.request_frame(a, wait)}
+	ui.refresh_draw(&pull, c, 180, 163, now)
 	ui.home_indicator(c)
 }

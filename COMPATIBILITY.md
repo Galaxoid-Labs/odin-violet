@@ -2,9 +2,11 @@
 
 Tested December 23, 2026 with Odin dev-2026-11:9a6991685, SDK target linux_arm64, VioletOS source checkout 0b23070 and Violet Agent Preview on Apple Silicon. These are observations for that configuration. The checkout revision identifies the reference source, not a verified firmware hash.
 
-**608 of 624 runtime checks passed.** The [runtime baseline](tests/compat/baseline.tsv) lists every check. A pass covers the operation and inputs shown in its probe. Several failures share the same underlying dependency.
+**623 of 639 runtime checks passed.** The [runtime baseline](tests/compat/baseline.tsv) lists every check. A pass covers the operation and inputs shown in its probe. Several failures share the same underlying dependency.
 
-All 30 new [utility checks](tests/compat/native/utilities.odin) passed in Preview. The native rerun passed 259 of 260, with the existing faceplate.publish failure. Other probe results carry forward from the baseline. The cache checks clear sdkcpui.demo.a and sdkcpui.demo.b.
+All 15 [refresh checks](tests/compat/native/refresh.odin) passed in Preview, including the native collection gesture and indicator rendering. The dashboard starter also showed release and completion feedback.
+
+All 30 [utility checks](tests/compat/native/utilities.odin) passed in Preview. The native rerun passed 274 of 275, with the existing faceplate.publish failure. Other probe results carry forward from the baseline. The cache checks clear sdkcpui.demo.a and sdkcpui.demo.b.
 
 All [six starters](TEMPLATES.md) launched from generated projects. Preview showed navigation and saving, Spanish compact settings, SQLite edits and filtering, HTTP 200, and dashboard selection, scrolling and pull-to-refresh. A temporary network variant exited after saving and displayed the cached record on a fresh launch. Blank intentionally has no controls. The forecast is simulated. Physical haptics and live forecast services were outside these tests.
 
@@ -26,7 +28,7 @@ All [six starters](TEMPLATES.md) launched from generated projects. Preview showe
 
 ## Packaged resources
 
-All seven [resource checks](tests/compat/native/resources.odin) passed in Preview. They cover path checks, missing files, metadata, bounded reads, streaming, loading and asset cache separation. Postcard also loaded both bundled captions. The latest native probe passed 259 of 260 checks.
+All seven [resource checks](tests/compat/native/resources.odin) passed in Preview. They cover path checks, missing files, metadata, bounded reads, streaming, loading and asset cache separation. Postcard also loaded both bundled captions. The latest native probe passed 274 of 275 checks.
 
 ## Application services and native UI
 
@@ -34,7 +36,7 @@ The [application checks](tests/compat/native/application.odin) added 56 passes i
 
 All 24 [sensor checks](tests/compat/native/sensors.odin) passed in a fresh native probe. Preview reported the accelerometer offline. Parsing, tilt, smoothing, calibration, timing and shake detection used deterministic samples. Live readings and axis signs require a phone. The baseline includes these 24 additions to the prior full run.
 
-All 25 [navigation checks](tests/compat/native/navigation.odin) passed. They exercise stack boundaries, gesture tracking and cancellation, transition pixels, reduced motion, nested sheets and dialogs, overlay expiry, menu placement, input blocking and cleanup. The native probe includes 260 checks, covering [widgets](tests/compat/native/widgets.odin), [drawing and input details](tests/compat/native/detail.odin) and the earlier UI checks. All 12 [compositor checks](tests/compat/compositor/main.odin) passed in a separate process, including layer transfer, recycling, multiple views and band replacement. The single outstanding failure is system UI tree publication.
+All 25 [navigation checks](tests/compat/native/navigation.odin) passed. They exercise stack boundaries, gesture tracking and cancellation, transition pixels, reduced motion, nested sheets and dialogs, overlay expiry, menu placement, input blocking and cleanup. The native probe includes 275 checks, covering [widgets](tests/compat/native/widgets.odin), [drawing and input details](tests/compat/native/detail.odin) and the earlier UI checks. All 12 [compositor checks](tests/compat/compositor/main.odin) passed in a separate process, including layer transfer, recycling, multiple views and band replacement. The single outstanding failure is system UI tree publication.
 
 The [native probe](tests/compat/native/faceplate.odin) adds 36 checks. The 35 passing checks cover control geometry, colours, UTF-8 wrapping, list hit regions, notices, motion, swipes, effects, Paper output, UI tree JSON and a private snapshot round trip. The probe removes its `sdkcpui.tree-check` scratch file. The other 15 existing failures are unchanged.
 

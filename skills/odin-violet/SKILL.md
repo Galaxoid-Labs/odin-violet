@@ -164,6 +164,11 @@ Distinguish native Mac rendering, CPU drawing under Preview and hardware GPU exe
 
 ## New projects and automatic rebuilds
 
+New projects pin vendor/odin-violet as a Git submodule. Use the app's run.sh
+and pinned SDK guide. Restore a changed pin with git submodule update --init --recursive.
+Only upgrade on request with ./run.sh update-sdk, review git diff --cached --submodule=log
+and test before committing. Use new --shared-sdk for offline or unpublished SDK work.
+
 Read PROJECTS.md at the SDK root. Use ./violet.sh new ../myapp --backend core
 with an unused directory and unique ID. Choose core, native (Studio), raylib
 or sdl3. Keep relative imports. Use ./run.sh watch from the project with one

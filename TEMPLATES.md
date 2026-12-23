@@ -1,5 +1,7 @@
 # Native app templates
 
+All starters pin the SDK under `vendor/odin-violet`. Use `./run.sh update-sdk` to stage an upgrade. See [SDK updates](PROJECTS.md#sdk-updates) for cloning, testing and the shared checkout option.
+
 From an initialized SDK checkout, pick an unused ID and a new folder.
 
 ```sh

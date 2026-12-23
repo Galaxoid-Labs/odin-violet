@@ -17,15 +17,15 @@ class Releases(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(prefix="release test ")
         self.addCleanup(temp.cleanup)
         self.app = Path(temp.name) / "ovtrial"
-        project.create(self.app, "ovtrial", template="blank")
+        project.create(self.app, "ovtrial", template="blank", shared_sdk=True)
         self.cfg = json.loads((self.app / "violet.json").read_text())
 
     def test_new_repository(self):
         path = self.app.parent / "app"
         with self.assertRaises(ValueError):
-            project.create(path, "ovtrial", repository="owner/wrong")
+            project.create(path, "ovtrial", repository="owner/wrong", shared_sdk=True)
         self.assertFalse(path.exists())
-        project.create(path, "ovtrial", repository="owner/violetos-ovtrial")
+        project.create(path, "ovtrial", repository="owner/violetos-ovtrial", shared_sdk=True)
         self.assertEqual(json.loads((path / "violet.json").read_text())["repository"], "owner/violetos-ovtrial")
 
     def test_identity(self):

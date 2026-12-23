@@ -181,7 +181,7 @@ def source_files(path, cfg):
                 if ":" in raw:
                     return match[0]
                 dest = (file.parent / raw).resolve()
-                if dest.is_relative_to(path):
+                if dest.is_relative_to(path) and not dest.is_relative_to(path / "vendor/odin-violet"):
                     return match[0]
                 check(any(dest.is_relative_to(ROOT / d) for d in ("violet", "adapters")),
                       f"External import in {rel}: {raw}")

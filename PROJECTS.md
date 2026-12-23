@@ -24,8 +24,26 @@ Use 1–12 lowercase ASCII letters, digits, underscores or hyphens starting
 with a letter or digit. Preview installs over the same ID. Avoid the SDK's
 example and probe IDs and keep one watcher per ID. Existing directories
 are refused. Projects contain editable Odin sources, violet.json, run.sh
-and a short README. Keep the SDK in the same relative location because
-both the launcher and imports refer to it.
+and a short README.
+
+## SDK updates
+
+By default, `new` initializes a Git repository on main and downloads the published SDK from GitHub into `vendor/odin-violet`. Git stages .gitmodules and the exact SDK revision. Include both with your app files in your first commit. The generator makes no commits and creates no remote for your app.
+
+Clone apps with `git clone --recurse-submodules`. The launcher initializes a missing submodule on first use. After switching branches or pulling a new pin, run `git submodule update --init --recursive` to restore the recorded revision. If Odin is missing from PATH, run `ODIN_VIOLET_SKIP_SKILLS=1 ./vendor/odin-violet/setup.sh` to set up tools locally.
+
+To upgrade deliberately, start with a clean app and run these commands from its root.
+
+```sh
+./run.sh update-sdk
+git diff --cached --submodule=log
+./run.sh build
+./run.sh preview
+```
+
+The updater fetches main and stages just the new SDK revision. It refuses local SDK edits, a checkout differing from the index, or divergent history. Commit the pin after checking the app. Normal builds never fetch the latest main. Build outputs live under `vendor/odin-violet/build/`.
+
+For offline creation or work with unpublished SDK edits, pass `--shared-sdk` to `new`. This skips Git initialization and uses relative paths to the generating checkout. Keep the two folders in the same relative location. Existing apps keep their original layout.
 
 ## Native templates
 
@@ -33,7 +51,7 @@ Run `./violet.sh new ../glweather --template dashboard` for a sample forecast, t
 
 ## Your first native app
 
-Follow the [native starter](README.md#start-a-project). Open the generated folder in your editor. Its README describes the first interaction. AGENTS.md points to the SDK skill and CLAUDE.md imports those instructions. The SDK stays in its own checkout. No Odin collection flags are needed.
+Follow the [native starter](README.md#start-a-project). Open the generated folder in your editor. Its README describes the first interaction. AGENTS.md points to the SDK skill and CLAUDE.md imports those instructions. The SDK lives in the app’s submodule by default. No Odin collection flags are needed.
 
 In `main_linux.odin`, follow the counter from input to screen.
 
@@ -67,7 +85,7 @@ Choose a matching repository at creation with `--repo OWNER/violetos-glweather`.
 - `./run.sh watch` builds immediately and again after saves. It checks
   project files about every 300 ms and waits for 250 ms of quiet. Hidden
   files, editor backups ending in ~, build and node_modules are ignored.
-  Changes in external SDK sources need a project save to trigger a build.
+  Changes in SDK sources need a project save to trigger a build.
 - From the SDK use `./violet.sh build ../starfield`, `./violet.sh preview ../starfield`
   or `./violet.sh watch ../starfield`. To adopt an existing app, add a
   violet.json such as `{"id":"starfield","backend":"raylib"}` and use app.run.

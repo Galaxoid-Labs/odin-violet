@@ -42,6 +42,8 @@ cd ../hydration
 ./run.sh watch
 ```
 
+New apps pin the SDK as a Git submodule in `vendor/odin-violet`. Run `./run.sh update-sdk` to stage the latest main, then test and commit the pin. For offline creation with a local checkout, use `new --shared-sdk`. See [SDK updates](PROJECTS.md#sdk-updates).
+
 Change `"Water"` to `"Hydration"` in `main_linux.odin` and save. Check the title in Preview. Press Ctrl-C to stop watching. See [your first app](PROJECTS.md#your-first-native-app) for the next steps. Run `./preview.sh gallery` from the SDK to explore controls.
 
 For a raylib game, start from the SDK root instead.
@@ -172,7 +174,7 @@ For direct Odin commands in a fresh shell, run `source scripts/environment.sh` f
 
 ## Vendor the SDK into a standalone app
 
-For projects that share an SDK checkout use [violet.sh new](PROJECTS.md). For a self-contained source tree, the following commands copy Studio and its dependencies to a temporary directory.
+For projects that share an SDK checkout use [violet.sh new --shared-sdk](PROJECTS.md). For a self-contained source tree, the following commands copy Studio and its dependencies to a temporary directory.
 
 ```sh
 source scripts/environment.sh

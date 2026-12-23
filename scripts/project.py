@@ -9,12 +9,15 @@ import zipfile
 import package_app
 import distribution
 import shlex
+import shutil
 import subprocess
 import sys
 import time
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SDK_URL = "https://github.com/Galaxoid-Labs/odin-violet.git"
+SDK_DIR = "vendor/odin-violet"
 TEMPLATES = {"core": "studio", "native": "native", "raylib": "hello", "sdl3": "tiles"}
 
 
@@ -35,7 +38,7 @@ def validate(name, backend):
         raise ValueError("Unknown project backend")
 
 
-def create(path, name, backend=None, title=None, template=None, repository=None):
+def create(path, name, backend=None, title=None, template=None, repository=None, shared_sdk=False):
     if template is not None and (template not in STARTERS or backend not in (None, "native")):
         raise ValueError("Application templates require the native backend")
     backend = backend or ("native" if template else "core")
@@ -46,15 +49,32 @@ def create(path, name, backend=None, title=None, template=None, repository=None)
         if name != check_id or name in distribution.RESERVED:
             raise ValueError(f"Choose a non-reserved ID matching the Store repository ({check_id})")
     path.mkdir(parents=True, exist_ok=False)
+    try:
+        if not shared_sdk:
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=path, check=True)
+            subprocess.run(["git", "submodule", "add", "-b", "main", "--", SDK_URL, SDK_DIR],
+                           cwd=path, check=True)
+        scaffold(path, name, backend, title, template, repository, shared_sdk)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        # This invocation created the previously absent directory.
+        shutil.rmtree(path)
+        raise
+    print(f"Created {path}. Run ./run.sh watch from that directory.")
+
+
+def scaffold(path, name, backend, title, template, repository, shared_sdk):
     (path / "resources").mkdir()
-    sdk = Path(os.path.relpath(ROOT, path.resolve())).as_posix()
+    checkout = ROOT if shared_sdk else path / SDK_DIR
+    sdk = Path(os.path.relpath(checkout.resolve(), path.resolve())).as_posix()
     if '"' in sdk or '\\' in sdk or '\n' in sdk:
         raise ValueError("Unsupported characters in SDK path")
-    origin = ROOT / "templates" / template if template else ROOT / "examples" / TEMPLATES[backend]
+    origin = checkout / "templates" / template if template else checkout / "examples" / TEMPLATES[backend]
     if template:
         (path / "project.odin").write_text(
             f'package main\n\nAPP_ID :: "{name}"\nAPP_TITLE :: {json.dumps(title, ensure_ascii=False)}\n',
             encoding="utf-8")
+    if not origin.is_dir() or not any(origin.glob("*.odin")):
+        raise ValueError(f"Starter missing from selected SDK: {origin}")
     for src in origin.glob("*.odin"):
         if src.name.endswith("_darwin.odin"):
             continue
@@ -62,7 +82,7 @@ def create(path, name, backend=None, title=None, template=None, repository=None)
             '"../../adapters/', f'"{sdk}/adapters/')
         (path / src.name).write_text(text)
     if backend in ("sdl3", "raylib"):
-        shader = ROOT / "adapters/graphics/shaders/prism.frag"
+        shader = checkout / "adapters/graphics/shaders/prism.frag"
         (path / shader.name).write_bytes(shader.read_bytes())
     config = dict(id=name, backend=backend, title=title, version="1.0.0")
     if repository:
@@ -71,8 +91,16 @@ def create(path, name, backend=None, title=None, template=None, repository=None)
         config.update(capabilities=["net"], why="Fetch and periodically refresh the sample task.")
     (path / "violet.json").write_text(json.dumps(config, indent=2) + "\n")
     run = path / "run.sh"
-    run.write_text('#!/bin/bash\nset -eu\ncd "$(dirname "$0")"\nexec ' +
-                   shlex.quote(sdk + "/violet.sh") + ' "${1:-build}" . "${@:2}"\n')
+    if shared_sdk:
+        run.write_text('#!/bin/bash\nset -eu\ncd "$(dirname "$0")"\nexec ' +
+                       shlex.quote(sdk + "/violet.sh") + ' "${1:-build}" . "${@:2}"\n')
+        sdk_note = "Keep this directory in the same relative location as the shared SDK."
+    else:
+        shutil.copyfile(ROOT / "scripts/app-runner.sh", run)
+        sdk_note = ("The SDK is pinned in `vendor/odin-violet`. Clone with `--recurse-submodules` "
+                    "or run `git submodule update --init --recursive`. Run `./run.sh update-sdk` "
+                    "to stage the latest SDK main. Review and test before committing the pin. "
+                    "Build output is under `vendor/odin-violet/build/`.")
     run.chmod(0o755)
     first_edit = {
         "native": 'In `main_linux.odin`, change the Water title in `draw`. Tap Add a glass to see 250 ml, then Undo.',
@@ -94,9 +122,11 @@ Run `./run.sh package` to export a release or `./run.sh inspect` to check a buil
 For Store distribution read [the release guide](<{sdk}/DISTRIBUTION.md>).
 Run `./run.sh store --repo {store_repo} --probe` to prepare local assets.
 Use a unique app ID in violet.json. Watch reserves /data/{name}.ov.
-Keep this directory in the same relative location as the SDK.
+{sdk_note}
 """)
     (path / "AGENTS.md").write_text(f"""# Working on {name}
+
+{sdk_note}
 
 Read README.md and violet.json here first. Use the odin-violet skill.
 The SDK is at `{sdk}` relative to this folder. Its local guide is
@@ -110,13 +140,13 @@ Read PACKAGING.md and DISTRIBUTION.md in the SDK. Use resources/ for bundled fil
 needed capabilities, in manifest.txt or violet.json, never both.
 """)
     (path / "CLAUDE.md").write_text("@AGENTS.md\n")
-    print(f"Created {path}. Run ./run.sh watch from that directory.")
 
 
 def snapshot(path):
     result = {}
     for base, dirs, files in os.walk(path):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("build", "node_modules")]
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("build", "node_modules")
+                   and Path(base) / d != path / SDK_DIR]
         for name in files:
             if name.startswith(".") or name.endswith("~"):
                 continue
@@ -204,6 +234,7 @@ def main():
     new.add_argument("--id")
     new.add_argument("--title")
     new.add_argument("--repo", help="Save a matching GitHub owner/repository for Store builds")
+    new.add_argument("--shared-sdk", action="store_true", help="Use this local checkout without creating a Git repo or submodule")
     new.add_argument("--backend", choices=TEMPLATES)
     for command in ("build", "preview", "watch", "inspect", "package"):
         sub.add_parser(command).add_argument("directory", nargs="?", type=Path, default=Path.cwd())
@@ -224,7 +255,10 @@ def main():
     args = parser.parse_args()
     path = args.directory.resolve()
     if args.action == "new":
-        create(path, args.id or path.name, args.backend, args.title, args.template, args.repo)
+        create(path, args.id or path.name, args.backend, args.title, args.template, args.repo, args.shared_sdk)
+    elif (path / SDK_DIR / ".git").exists() and (path / SDK_DIR).resolve() != ROOT:
+        launcher = path / SDK_DIR / "violet.sh"
+        subprocess.run([launcher, *sys.argv[1:]], check=True)
     elif args.action == "watch":
         watch(path)
     else:

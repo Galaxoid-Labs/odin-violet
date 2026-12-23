@@ -145,5 +145,6 @@ persist :: proc() {
 main :: proc() {
 	fmt.println("ODCOMPAT BEGIN")
 	test()
+	sql_tests()
 	fmt.println("ODCOMPAT END", total-failures, failures)
 }

@@ -4,7 +4,25 @@ package app
 import v ".."
 import jobs "../async"
 import "base:runtime"
+import "core:fmt"
 import "core:time"
+
+@(private)
+watch_id :: #config(VIOLET_WATCH, "")
+
+@(private)
+watch_changed :: proc() -> bool {
+	when watch_id != "" {
+		buf: [17]byte
+		data, err := v.load(watch_id[:len(watch_id) - 18], buf[:])
+		return(
+			err == .NONE &&
+			len(data) == len(buf) &&
+			string(data) != watch_id[len(watch_id) - 17:] \
+		)
+	}
+	return false
+}
 
 Mode :: enum {
 	Continuous,
@@ -134,7 +152,7 @@ frame :: proc(a: ^App, now: time.Duration) -> v.Error {
 }
 
 @(private)
-turn :: proc(a: ^App) -> v.Error {
+turn :: proc(a: ^App, next_poll: ^time.Duration) -> v.Error {
 	temp := runtime.default_temp_allocator_temp_begin()
 	defer runtime.default_temp_allocator_temp_end(temp)
 	timeout: i32 = -1
@@ -143,9 +161,18 @@ turn :: proc(a: ^App) -> v.Error {
 		timeout =
 			left <= 0 ? 0 : i32(min(time.Duration(max(i32)), 1 + (left - 1) / time.Millisecond))
 	}
+	when watch_id != "" {
+		if timeout < 0 || timeout > 200 {timeout = 200}
+	}
 	_, err := jobs.run_once(&a.loop, timeout)
 	if err != .NONE && err != .EINTR {return err}
 	now := time.tick_since(a.origin)
+	when watch_id != "" {
+		if now >= next_poll^ {
+			next_poll^ = now + 200 * time.Millisecond
+			if watch_changed() {quit(a); return .NONE}
+		}
+	}
 	if !a.quitting && !a.paused && now >= a.due {return frame(a, now)}
 	return a.error
 }
@@ -180,6 +207,8 @@ run :: proc(config: Config, data: rawptr = nil) -> v.Error {
 	defer {if config.multitouch {v.multitouch(false)}}
 	if config.init != nil {config.init(&a) or_return}
 	defer {if config.shutdown != nil {config.shutdown(&a)}}
-	for !a.quitting {turn(&a) or_return}
+	if watch_id != "" {fmt.println("ODWATCH", watch_id)}
+	next_poll: time.Duration
+	for !a.quitting {turn(&a, &next_poll) or_return}
 	return a.error
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build and run the SDK probes. Only fresh process output counts."""
+import json
 import os
 from pathlib import Path
 import re
@@ -20,8 +21,41 @@ suites = [
     ("tests/compat/raylib", "sdkcpray", "raylib"),
     ("tests/compat/sdl3", "sdkcpsdl", "sdl3"),
     ("tests/compat/native", "sdkcpui", "native"),
+    ("tests/compat/compositor", "sdkcpcomp", "native"),
     ("tests/network", "odnetlab", "core"),
 ]
+
+def ctl(*args):
+    root = Path(os.environ.get("VIOLET_OS") or Path.home() / "Developer/VioletOS")
+    reply = subprocess.check_output(
+        ["scripts/python.sh", str(root / "tools/violet_emu.py"), "ctl",
+         "--support-dir", str(profile), *args], timeout=30)
+    return json.loads(reply)
+
+
+def cleanup(apps, errors):
+    try:
+        if not ctl("status").get("running"):
+            raise ValueError("Preview is not running")
+        installed = {item["name"]: item for item in ctl("apps", "list")["apps"]}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as err:
+        errors.append(f"Cannot inspect Preview for cleanup: {err}")
+        return
+    for name in apps:
+        item = installed.get(name)
+        if not item:
+            continue
+        if item.get("builtIn", True) or item.get("title") != name:
+            errors.append(f"Skipped unexpected app at probe ID {name}")
+            continue
+        try:
+            reply = ctl("apps", "uninstall", name)
+            if not reply.get("ok"):
+                raise ValueError(reply.get("message", "uninstall failed"))
+            print(f"Removed Preview probe {name}", flush=True)
+        except (OSError, subprocess.SubprocessError, ValueError) as err:
+            errors.append(f"Could not remove {name}: {err}")
+
 
 def run(path, app, backend):
     print(f"Running {path} in Preview", flush=True)
@@ -63,11 +97,20 @@ def run(path, app, backend):
 
 results = {}
 errors = []
+if sys.argv[1:] == ["--cleanup"]:
+    cleanup([app for _, app, _ in suites], errors)
+    for err in errors:
+        print(err, file=sys.stderr)
+    sys.exit(bool(errors))
+
+# Preview has a fixed app limit. Release each slot before installing the next probe.
 for suite in suites:
     try:
         results.update(run(*suite))
     except (OSError, subprocess.SubprocessError, ValueError, TimeoutError) as err:
         errors.append(f"{suite[1]}: {err}")
+    finally:
+        cleanup([suite[1]], errors)
 
 report = out / "runtime.tsv"
 report.write_text("".join(f"{k}\t{v}\n" for k,v in sorted(results.items())))

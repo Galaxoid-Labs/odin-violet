@@ -46,6 +46,8 @@ idle :: proc(a: ^app.App) {
 }
 main :: proc() {
 	fmt.println("ODCOMPAT BEGIN")
+	animation_tests()
+	debug_tests()
 	gesture_tests()
 	asset_tests()
 	check("app.invalid", app.run({}) == .EINVAL)

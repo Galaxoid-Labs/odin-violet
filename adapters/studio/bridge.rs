@@ -1,6 +1,19 @@
 //! Private C ABI. Borrow Odin's buffers only for the duration of each call.
 // Keyboard handles are opaque. Rust-layout records never cross the ABI.
 mod keyboard;
+mod detail;
+mod tokens;
+mod design;
+mod system;
+mod compositor;
+mod navigation;
+mod effects;
+mod semantics;
+mod paper;
+mod immediate;
+mod lists;
+mod motion;
+mod controls;
 use violet::{
     faceplate::{self as fp, studio as s, Typography},
     Canvas,

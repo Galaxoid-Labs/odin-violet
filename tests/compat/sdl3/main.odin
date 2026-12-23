@@ -1,11 +1,11 @@
 package main
 
-import "core:fmt"
-import mix "vendor:sdl3/mixer"
-import "core:time"
-import s "vendor:sdl3"
 import a "../../../adapters/sdl3"
 import v "../../../violet"
+import "core:fmt"
+import "core:time"
+import s "vendor:sdl3"
+import mix "vendor:sdl3/mixer"
 
 main :: proc() {
 	fmt.println("ODCOMPAT BEGIN")
@@ -20,10 +20,13 @@ main :: proc() {
 	if !s.SetRenderDrawColor(surface.renderer, 10, 20, 30, 255) {return}
 	if !s.RenderFillRect(surface.renderer, &rect) {return}
 	if a.present(surface, &d) != .NONE {return}
-	if d.pixels[300*d.stride+90] != 0xff0a141e {return}
+	if d.pixels[300 * d.stride + 90] != 0xff0a141e {return}
 	fmt.println("ODCOMPAT PASS sdl3.software")
+	if !drawing(&d) || !device_fallback(&d) {fmt.println("DRAW FAILED"); return}
+	if !shader_test(&d) {fmt.println("DRAW SHADER FAILED"); return}
+	if !addons() {fmt.println("DRAW FAILED addons", s.GetError()); return}
 	if !audio_test() {fmt.println("AUDIO FAILED", s.GetError()); return}
-	fmt.println("ODCOMPAT END 3 0")
+	fmt.println("ODCOMPAT END 18 0")
 }
 
 foreign import output "system:output"
@@ -34,7 +37,7 @@ foreign output {
 heard :: proc(before: u64) -> bool {
 	for _ in 0 ..< 100 {
 		if ov_audio_frames() > before {return true}
-		time.sleep(10*time.Millisecond)
+		time.sleep(10 * time.Millisecond)
 	}
 	return false
 }
@@ -44,13 +47,14 @@ audio_test :: proc() -> bool {
 	defer s.Quit()
 	spec := s.AudioSpec{.S16, 1, 24000}
 	pcm: [4800]i16
-	for &x, i in pcm {x = i%60 < 30 ? 800 : -800}
+	for &x, i in pcm {x = i % 60 < 30 ? 800 : -800}
 	{
 		stream := s.OpenAudioDeviceStream(s.AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nil, nil)
 		if stream == nil {return false}
 		defer s.DestroyAudioStream(stream)
 		before := ov_audio_frames()
-		if !s.PutAudioStreamData(stream, &pcm, size_of(pcm)) || !s.ResumeAudioStreamDevice(stream) {return false}
+		if !s.PutAudioStreamData(stream, &pcm, size_of(pcm)) ||
+		   !s.ResumeAudioStreamDevice(stream) {return false}
 		if !heard(before) || s.GetAudioStreamQueued(stream) >= size_of(pcm) {return false}
 		fmt.println("ODCOMPAT PASS sdl3.stream")
 	}

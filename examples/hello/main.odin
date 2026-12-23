@@ -1,17 +1,18 @@
 package main
 import app "../../violet/app"
+import "core:fmt"
+import "core:math"
 
 import vr "../../adapters/raylib"
 import v "../../violet"
 import rl "vendor:raylib"
 
-screen: rl.Image
-ink :: vr.ink
+ink :: proc(rgb: u32) -> rl.Color {return {u8(rgb >> 16), u8(rgb >> 8), u8(rgb), 255}}
 box :: proc(x, y, w, h: int, c: u32) {
-	rl.ImageDrawRectangle(&screen, i32(x), i32(y), i32(w), i32(h), ink(c))
+	rl.DrawRectangle(i32(x), i32(y), i32(w), i32(h), ink(c))
 }
 dot :: proc(x, y, r: int, c: u32) {
-	rl.ImageDrawCircle(&screen, i32(x), i32(y), i32(r), ink(c))
+	rl.DrawCircle(i32(x), i32(y), f32(r), ink(c))
 }
 
 // Five bits per row. Draw the lettering with raylib rectangles.
@@ -53,12 +54,17 @@ label :: proc(text: string, y, size: int, c: u32) {
 		x += 6 * size
 	}
 }
+prism: rl.Shader
+scene: rl.RenderTexture2D
 draw :: proc(awake: bool) {
 	sky: u32 = 0x100e28
 	light: u32 = awake ? 0xffbd68 : 0x83f1db
 	shade: u32 = awake ? 0xf17464 : 0x30adbb
 	ring: u32 = awake ? 0x82f6ea : 0xffb176
-	rl.ImageClearBackground(&screen, ink(sky))
+	rl.BeginDrawing()
+	defer rl.EndDrawing()
+	if awake {rl.BeginTextureMode(scene)}
+	rl.ClearBackground(ink(sky))
 	for i in 0 ..< 90 {
 		x, y := (i * 317 + 23) % 720, 110 + (i * i * 19 + i * 113) % 1370
 		if y > 855 && y < 1210 {continue}
@@ -84,28 +90,55 @@ draw :: proc(awake: bool) {
 			box(321, 582, 11, 12, sky)
 			box(388, 582, 11, 12, sky)
 		}
-		for x in -268 ..= 268 {
-			h := 0
-			for (h + 1) * (h + 1) * 4 + x * x <= 268 * 268 {h += 1}
-			y := 578 - x / 3 + (front * 2 - 1) * h * 3 / 4
-			dot(360 + x, y, 12, ring)
+		previous: rl.Vector2
+		for i in 0 ..= 96 {
+			phase := math.PI * f32(i) / 96
+			x := 268 * math.cos(phase)
+			y := 578 - x / 3 + f32(front * 2 - 1) * 100 * math.sin(phase)
+			point := rl.Vector2{360 + x, y}
+			if i > 0 {rl.DrawLineEx(previous, point, 24, ink(ring))}
+			dot(int(point.x), int(point.y), 12, ring)
+			previous = point
 		}
 	}
 	label("HELLO,", 900, 14, 0xfff2dc)
 	label("WORLD!", 1030, 14, light)
 	box(170, 1310, 380, 92, 0x312852)
 	label("TAP PLANET", 1339, 5, 0xfff2dc)
+	if awake {
+		rl.EndTextureMode()
+		rl.BeginShaderMode(prism)
+		rl.DrawTextureRec(scene.texture, {0, 0, 720, -1600}, {0, 0}, rl.WHITE)
+		rl.EndShaderMode()
+	}
+}
+release :: proc() {
+	rl.UnloadRenderTexture(scene)
+	rl.UnloadShader(prism)
+	vr.shutdown()
 }
 day: bool
 main :: proc() {
 	app.run({
 		mode = .On_Demand,
 		init = proc(a: ^app.App) -> v.Error {
-			img, ok := vr.image(a.display.canvas)
-			if !ok {return .EINVAL}
-			screen = img
+			if !vr.init(a.display.canvas, .Validate) {return .EIO}
+			prism = rl.LoadShader(nil, "prism.frag")
+			scene = rl.LoadRenderTexture(720, 1600)
+			if !rl.IsShaderValid(prism) || !rl.IsRenderTextureValid(scene) {
+				release()
+				return .EIO
+			}
+			amount: f32 = 0.85
+			tint := [3]f32{1.0, 0.95, 1.0}
+			rl.SetShaderValue(prism, rl.GetShaderLocation(prism, "amount"), &amount, .FLOAT)
+			rl.SetShaderValue(prism, rl.GetShaderLocation(prism, "tint"), &tint, .VEC3)
 			return .NONE
 		},
+		shutdown = proc(a: ^app.App) {release()},
+		present = proc(a: ^app.App) -> v.Error {err := vr.present(&a.display)
+			fmt.println("Hello renderer", vr.path(), vr.vertices())
+			return err},
 		draw = proc(a: ^app.App) {draw(day)},
 		event = proc(a: ^app.App, e: v.Event) {
 			if v.pressed({85, 380, 550, 420}, e) || v.pressed({170, 1310, 380, 92}, e) {day = !day}

@@ -5,10 +5,13 @@ With the SDK’s `violet/` directory beside your app’s main.odin, use `import 
 ## Application framework
 
 - [violet/app](violet/app/README.md) owns display, events, epoll and frame pacing. Use .On_Demand for static UI. Supply update and fixed_step for deterministic simulation steps. Use request_frame for delayed redraws and quit for controlled shutdown.
+- [violet/animation](violet/animation/README.md) provides time-based clips, timelines and springs. Advance a Player from update, then use mix, color or sprite_frame to draw the sampled state.
+- [violet/sqlite](violet/sqlite/README.md) provides transactional databases, reusable statements, typed parameters, incremental blobs, migrations, backup and FTS5. Use a single owner thread and one connection per file. See [SQL Notes](examples/sqlnotes/library/library.odin).
+- [violet/debug](violet/debug/README.md) records frame intervals, times scopes, samples tracked memory and draws an optional overlay. Tap the FPS label in Orbit.
 - [violet/gesture](violet/gesture/README.md) produces batches of gestures with monotonic timestamps. Use .Slots with multitouch enabled. Pass lifecycle events to clear captures.
 - [violet/assets](violet/assets/README.md) loads embedded or app-owned resources. Every acquired handle pins its payload until release. Call trim on low memory and destroy after all consumers have stopped.
 
-See [Orbit](examples/orbit/main_linux.odin) for all three packages together. The direct API below remains available.
+See [Orbit](examples/orbit/main_linux.odin) for all four packages together. The direct API below remains available.
 
 ## Display and events
 
@@ -54,7 +57,7 @@ main :: proc() {
 | [Bluetooth](violet/devices.odin) | open_bluetooth is nonblocking. scan enables or disables discovery. send_line and read_line exchange BLE commands and replies. Handle .EAGAIN. Use commands like discover LINK or read LINK HANDLE after connecting. |
 | [Network](violet/connection.odin) | connect_tcp accepts four IPv4 octets and a host-order port. Use raw.read and raw.write_all for blocking stream I/O. This is plain TCP. DNS, HTTP and TLS are outside this helper. |
 | [Agent](violet/connection.odin) | With llm consent, open_agent, send_prompt, then receive_frame until a JSON message has t equal to done or error. Status messages may arrive first. Pass up to 1 MiB of response storage. Close after a framing error. send_frame also accepts custom headers or image data. Perform blocking calls off the UI loop. |
-| [GPU](violet/raw/gpu.odin) | open_gpu tries the DRM render node and Violet alias. gpu_id queries the chip. Raw structs cover buffers, queues, submissions, fences and presentation. A compatible GPU service is required. The SDK provides no shader compiler or accelerated SDL driver. |
+| [GPU](violet/raw/gpu.odin) | open_gpu tries the DRM render node and Violet alias. gpu_id queries the chip. Raw structs cover buffers, queues, submissions, fences and presentation. A compatible GPU service is required. See the [shared experimental A610 path](adapters/graphics/README.md) for fixed shaders and submission limits. |
 
 Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys, load, read_line, read_frame and receive_frame refer to caller storage and are invalidated by reuse.
 
@@ -66,7 +69,16 @@ Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys
 
 [raw/abi.odin](violet/raw/abi.odin) mirrors the seven records in runtime/open/abi.rs and declares paths for the extra runtime devices. Use raw.open(.System, {.RDWR}), raw.ioctl, raw.read, raw.read_exact and raw.write_all for new interfaces. raw.open also identifies system-only devices such as HCI and biometrics. The runtime enforces access. A path declaration grants no permission.
 
-The raylib adapter exposes a borrowed image and color conversion for CPU ImageDraw operations. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.
+The [2D rendering guide](adapters/graphics/README.md) covers raylib BeginDrawing, shapes, camera transforms, textures and text, SDL3 rendering and the .Software, .Validate and .Adreno modes. For CPU ImageDraw operations the raylib adapter also provides a borrowed image and color conversion. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.
+
+### Shader and texture passes
+
+[Fragment shaders](adapters/graphics/SHADERS.md) use CPU rasterization.
+Raylib supports LoadShader, LoadShaderFromMemory, GetShaderLocation,
+SetShaderValue, BeginShaderMode, EndShaderMode and 2D render textures.
+The SDL3 adapter exposes load_shader, load_shader_source, uniform,
+draw_shader and unload_shader alongside SDL texture targets. See
+[fonts and images](adapters/graphics/README.md) for TrueType and SDL3_image.
 
 ## Filesystem
 
@@ -80,7 +92,13 @@ See [Compatibility](COMPATIBILITY.md) and the [per-operation results](tests/comp
 
 See [Networking on VioletOS](NETWORKING.md) for all four packages and their cleanup rules. Use [net](violet/net/net.odin) for sockets, [async](violet/async/README.md) for jobs, worker pools, epoll watches, timers and cross-thread callbacks, [http](violet/http/http.odin) for native HTTPS and [websocket](violet/websocket/websocket.odin) for background WS and WSS. Declare `caps: net` for network access. The low-level v.connect_tcp helper remains available.
 
-## Native Studio
+## Native VioletOS UI
+
+See [app screens](adapters/studio/WIDGETS.md) for virtual lists, grids, forms, pickers, media, Faceplate details and the native compositor.
+
+Open **Components → Navigation** with `./preview.sh gallery`. The [navigation guide](adapters/studio/NAVIGATION.md) covers typed page history, interactive back gestures, slide, rise and fade transitions, bottom sheets, confirmation dialogs, timed overlays and anchored menus.
+
+See the [native API map](adapters/studio/NATIVE.md) for Faceplate components, lists, motion, gestures, semantic trees, Paper masks, sprites and direct Canvas primitives. [Practice](examples/cards/main_linux.odin) demonstrates the separate `ui.run_ui` event loop. All use the same `adapters/studio` import.
 
 [Studio API and examples](adapters/studio/README.md) cover the native backend, UI controls, typography, layout and scroll effects. The package lives in adapters/studio. The Water example runs with `./preview.sh native`. The existing studio shortcut is a core-only drawing demo.
 
@@ -88,3 +106,16 @@ See [Networking on VioletOS](NETWORKING.md) for all four packages and their clea
 ## Keyboard and text editing
 
 Use [Studio editing](adapters/studio/KEYBOARD.md) with the native backend. The caller owns the UTF-8 buffer and optional undo buffer in ui.Editor. Pair ui.field with ui.field_event and ui.draw_field. Route events through ui.keyboard_event first and use ui.keyboard_timeout with ui.keyboard_tick for repeats and animation. Release the focused keyboard with ui.blur. See [Notes](examples/notes/main_linux.odin) for the full loop and [the notebook format](examples/notes/notebook/storage.odin) for journal persistence.
+
+## Location and motion
+
+For a foreground location app, add `manifest.txt` next to `violet.json`. The build includes it automatically. Explain your actual use, for example
+
+```text
+caps: location
+why: Show your current position on the map.
+```
+
+Call `point, err := v.get_location()` while your app is focused. Check `err != .NONE` for transport failure first, then inspect `point.state`. Only `.Fix` provides a live latitude and longitude. Label `.Test_Fix` as simulated. Retry `.Acquiring` with a foreground timer. Stop on `.Denied` and show a fallback for `.Unavailable`. Avoid logging coordinates. Preview returned `.Denied` without the capability, even with `err == .NONE`. The emulator supports test fixtures. Actual satellite reception needs phone testing.
+
+Use [violet/sensors](violet/sensors/README.md) for typed accelerometer readings, tilt, orientation, shake events and calibrated game controls. Check both the error from `s.read()` and `sample.status`. Only process .Ready samples. Use `s.update` with elapsed time and check `s.stale` before using the last result. Preview returned Offline. Run `./preview.sh sensors` to try simulated motion. The current interface does not expose gyroscope rotation rates.

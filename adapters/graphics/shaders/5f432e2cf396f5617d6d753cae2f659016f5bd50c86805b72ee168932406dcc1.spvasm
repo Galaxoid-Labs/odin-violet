@@ -1,0 +1,62 @@
+               OpCapability Shader
+          %1 = OpExtInstImport "GLSL.std.450"
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint Fragment %4 "main" %12 %50
+               OpExecutionMode %4 OriginLowerLeft
+               OpSource GLSL 330
+               OpName %4 "main"
+               OpName %12 "gl_FragCoord"
+               OpName %16 "size"
+               OpName %50 "finalColor"
+               OpDecorate %12 BuiltIn FragCoord
+               OpDecorate %16 Location 0
+               OpDecorate %16 DescriptorSet 0
+               OpDecorate %50 Location 0
+          %2 = OpTypeVoid
+          %3 = OpTypeFunction %2
+          %6 = OpTypeFloat 32
+          %7 = OpTypeVector %6 2
+         %10 = OpTypeVector %6 4
+         %11 = OpTypePointer Input %10
+         %12 = OpVariable %11 Input
+         %15 = OpTypePointer UniformConstant %7
+         %16 = OpVariable %15 UniformConstant
+         %24 = OpConstant %6 0.200000003
+         %25 = OpTypeBool
+         %30 = OpTypeVector %6 3
+         %34 = OpConstant %6 0
+         %41 = OpConstant %6 0.5
+         %45 = OpConstant %6 1
+         %46 = OpConstantComposite %30 %45 %45 %45
+         %49 = OpTypePointer Output %10
+         %50 = OpVariable %49 Output
+          %4 = OpFunction %2 None %3
+          %5 = OpLabel
+         %13 = OpLoad %10 %12
+         %14 = OpVectorShuffle %7 %13 %13 0 1
+         %17 = OpLoad %7 %16
+         %18 = OpFDiv %7 %14 %17
+         %23 = OpCompositeExtract %6 %18 0
+         %26 = OpFOrdLessThan %25 %23 %24
+               OpSelectionMerge %28 None
+               OpBranchConditional %26 %27 %28
+         %27 = OpLabel
+               OpKill
+         %28 = OpLabel
+         %36 = OpCompositeExtract %6 %18 1
+         %37 = OpCompositeConstruct %30 %23 %36 %34
+         %42 = OpFOrdGreaterThan %25 %36 %41
+               OpSelectionMerge %44 None
+               OpBranchConditional %42 %43 %44
+         %43 = OpLabel
+         %48 = OpFSub %30 %46 %37
+               OpBranch %44
+         %44 = OpLabel
+         %58 = OpPhi %30 %37 %28 %48 %43
+         %52 = OpCompositeExtract %6 %58 0
+         %53 = OpCompositeExtract %6 %58 1
+         %54 = OpCompositeExtract %6 %58 2
+         %55 = OpCompositeConstruct %10 %52 %53 %54 %45
+               OpStore %50 %55
+               OpReturn
+               OpFunctionEnd

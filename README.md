@@ -18,13 +18,52 @@ cd odin-violet
 ./setup.sh
 ```
 
-Setup runs the tests, checks the VioletOS ABI, builds all ten examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+Setup runs the tests, checks the VioletOS ABI, builds all fourteen examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
 
 - **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
 - **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
 - **Graphics and audio** — The examples import Odin’s vendor bindings. The build reads their versions and fetches matching native sources for Violet’s ARM64 musl runtime. Tested with **raylib 6.2.0**, **SDL 3.4.18** and **SDL3_mixer 3.2.4**. The Odin audio package uses codecs from the pinned raylib source even on the core backend. SDL3_mixer builds on first use. See [the pinned releases](scripts/dependency.py) for supported versions. A new binding version without a matching pin stops the affected build.
 
-To try the switch example, open Violet Agent Preview and run the following command.
+## Start a project
+
+For a native app, give your agent a concrete first interaction to verify.
+
+> Use the odin-violet skill to create a native app named hydration in a new folder beside the SDK. Change the title to Hydration. Run it in Violet Agent Preview and check that Add a glass shows 250 ml and Undo returns to zero.
+
+Or run these commands from the SDK root with Preview open and an unused app ID.
+
+```sh
+./violet.sh new ../hydration --backend native
+cd ../hydration
+./run.sh watch
+```
+
+Change `"Water"` to `"Hydration"` in `main_linux.odin` and save. Check the title in Preview. Press Ctrl-C to stop watching. See [your first app](PROJECTS.md#your-first-native-app) for the next steps. Run `./preview.sh gallery` from the SDK to explore controls.
+
+For a raylib game, start from the SDK root instead.
+
+```sh
+./violet.sh new ../starfield --backend raylib
+cd ../starfield
+./run.sh watch
+```
+
+Choose core, native Studio (`native`), raylib or sdl3. Use an unused app ID.
+See [project creation and automatic rebuilds](PROJECTS.md) for options,
+restart behavior and normal builds.
+
+## Shaders and offscreen drawing
+
+[Write a GLSL fragment shader](adapters/graphics/SHADERS.md) for raylib or SDL3.
+Both starters include an editable prism.frag. Tap the Hello planet or score
+in Tiles to see the effect. These shaders run on the CPU, including in Preview.
+Custom .frag builds use glslangValidator and spirv-dis on the Mac. The
+bundled shaders have cached assembly. SDL3_image 3.4.8 and SDL3_ttf 3.2.2
+are linked on demand alongside SDL3_mixer.
+
+## Run an example
+
+From the SDK root, to try the switch example, open Violet Agent Preview and run the following command.
 
 ```sh
 ./preview.sh studio
@@ -34,12 +73,16 @@ Tap the switch to swap night and day. The installer targets the local emulator o
 
 | Example | Command | What to try |
 | --- | --- | --- |
+| Motion Lab | `./preview.sh sensors` | [Tilt controls](violet/sensors/README.md), orientation, calibration and shake detection. Drag the simulated level in Preview. |
 | Orbit | `./preview.sh orbit` | Switch planets, drag, hold to pause, double-tap to reset or pinch and rotate with two fingers. |
+| SQL Notes | `./preview.sh sqlnotes` | Add a note, search by a word prefix, then edit or delete it. |
 | Notes | `./preview.sh notes` | Write a title, tap Next, type a body and tap Done. Reopen a note and drag to select. |
 | Sound Lab | `./preview.sh audio` | Play six pads over a looping beat and change the volume. |
 | Network Lab | `./preview.sh online` | Fetch example.com, then exchange messages over a secure WebSocket. |
 | Tally | `./preview.sh files` | Add a few counts, save and exit, then relaunch to verify persistence. |
-| Water | `./preview.sh native` | Native Faceplate Studio controls. Change the goal, add a glass and undo. |
+| Components | `./preview.sh gallery` | Explore 17 sections across Essentials and More, including [lists, pickers, zoom and retained scrolling](adapters/studio/WIDGETS.md). |
+| Water | `./preview.sh native` | Change the goal, add a glass, toggle the remaining amount and undo. |
+| Practice | `./preview.sh cards` | Use the system UI loop, increment the round counter, reset and exit with Done. |
 | Studio | `./preview.sh studio` | Toggle a day/night scene. Core only. |
 | Probe | `./preview.sh probe` | Tap to move the target. Check the runtime log for display, VSync, polling, system status and storage results. Writes /data/sdkprobe.check. |
 | Hello | `./preview.sh hello` | Tap a raylib planet to make it wink. |
@@ -49,17 +92,25 @@ For a local development window run `./mac.sh`. The Studio example shares its dra
 
 ## App and game loops
 
-[Orbit](examples/orbit/main_linux.odin) combines a fixed-step simulation with a 30 FPS target, touch gestures and an embedded sprite sheet. For static UI start with [Water](examples/native/main_linux.odin). It sleeps until input arrives.
+[Orbit](examples/orbit/main_linux.odin) combines a fixed-step simulation with a 30 FPS target, touch gestures, animated planet transitions and an embedded sprite sheet. For static UI start with [Water](examples/native/main_linux.odin). It sleeps until input arrives.
 
 | Package | Use |
 | --- | --- |
 | [violet/app](violet/app/README.md) | Lifecycle callbacks, animation timing, on-demand drawing, temporary memory and async dispatch |
+| [violet/animation](violet/animation/README.md) | Eased transitions, springs, sequences, parallel tracks and sprite timing |
+| [violet/debug](violet/debug/README.md) | Frame timing, scoped measurements, allocator statistics, logging and a toggleable Orbit overlay |
 | [violet/gesture](violet/gesture/README.md) | Tap, hold, swipe, drag, pinch, rotation, virtual sticks and buttons |
 | [violet/assets](violet/assets/README.md) | Cached bytes, text, images and sounds, sprite sheets and clipped alpha drawing |
 
 The Violet entry points for Studio, Water, Notes, Sound Lab, Hello and Tiles use app.run. Probe demonstrates direct device calls, Tally keeps its small save-and-exit loop, and Network Lab shows explicit polling. The Mac window continues to own its desktop loop.
 
-## Native Studio UI
+## Native VioletOS UI
+
+Open **Components → Navigation** with `./preview.sh gallery`. The [navigation guide](adapters/studio/NAVIGATION.md) covers typed page history, interactive back gestures, slide, rise and fade transitions, bottom sheets, confirmation dialogs, timed overlays and anchored menus.
+
+Run `./preview.sh gallery` for **Components**, the interactive native widget gallery. The separate `sdkuitest` screen is a static rendering check and ignores taps. See [the example](examples/gallery/main_linux.odin).
+
+The [native UI guide](adapters/studio/NATIVE.md) covers Faceplate, Studio, Paper, Canvas, the immediate-mode UI loop and semantic trees. Use `app.run` for custom layouts or [Practice](examples/cards/main_linux.odin) for a screen managed by `ui.run_ui`. Both use the native backend.
 
 For native Violet controls, start with [Water](examples/native/main_linux.odin) and run `./preview.sh native`. The older `studio` shortcut still opens the hand-drawn day/night switch.
 
@@ -73,7 +124,7 @@ ui.row(c, 108, "Language", "English")
 ui.key(c, 12, 608, 336, "Save")
 ```
 
-Use the [Studio package guide](adapters/studio/README.md) for touch handling, typography, colours, controls and scroll effects. Draw in points, then call `v.show` from Odin. Studio alone builds a static Rust bridge offline with Violet Agent’s bundled toolchain. No separate Rust installation is needed. Setup builds this example alongside the others. Apps without Studio, HTTP or WebSocket calls skip the Rust bridge.
+Use the [Studio package guide](adapters/studio/README.md) for touch handling, typography, colours, controls and scroll effects. Faceplate uses points. Present with `v.show` only when managing the display directly. Studio alone builds a static Rust bridge offline with Violet Agent’s bundled toolchain. No separate Rust installation is needed. Setup builds this example alongside the others. Apps without Studio, HTTP or WebSocket calls skip the Rust bridge.
 
 ### Keyboard and text editing
 
@@ -84,6 +135,8 @@ Use the [Studio package guide](adapters/studio/README.md) for touch handling, ty
 Run `./preview.sh audio` to try [Sound Lab](examples/audio/main_linux.odin). Add `caps: audio-out` to your manifest. The [audio guide](violet/audio/README.md) covers the Odin mixer, raylib sounds and music, SDL3 playback streams and SDL3_mixer. Use the same backend as your graphics. The Odin mixer supports all four backends.
 
 ## Files and persistence
+
+Use [violet/sqlite](violet/sqlite/README.md) for relational data, prepared statements, migrations, transactions, JSON, full-text search and backups. [SQL Notes](examples/sqlnotes) combines native Studio editing with SQLite, autosave, timestamps and a paged search index. It uses a separate database and leaves the original Notes notebook intact. The first SQLite build obtains a checksum-pinned SQLite 3.54.1 amalgamation from the local Cargo cache or static.crates.io. Other app builds omit SQLite.
 
 Use [violet/fs](violet/fs/README.md) for app-private files, streaming, JSON settings, directory traversal, usage reporting and recoverable saves. Paths are relative to /data and must start with the installed app ID. No extra capability is needed. [Tally](examples/files/main_linux.odin) demonstrates an alternating two-file journal. Run `./preview.sh files` to try it.
 
@@ -110,11 +163,11 @@ Environment variables accept absolute paths. Defaults are relative to the curren
 | VIOLET_TOOLCHAIN | /Applications/Violet Agent.app/Contents/Resources/toolchain | Bundled ARM64 musl sysroot, clang and linker |
 | VIOLET_AGENT_SUPPORT_DIR | ~/Library/Application Support/Violet Agent | Active Preview profile |
 
-For direct Odin commands in a fresh shell, run `source scripts/environment.sh` from the SDK root. The build scripts call this automatically. The Mac window links its own matching SDL build. VioletOS uses raylib’s CPU image operations and SDL’s software renderer. No raylib or SDL source paths need to be configured.
+For direct Odin commands in a fresh shell, run `source scripts/environment.sh` from the SDK root. The build scripts call this automatically. The Mac window links its own matching SDL build. The [graphics adapters](adapters/graphics/README.md) support ordinary raylib 2D and SDL3 renderer calls. Hello and Tiles validate Adreno commands while rendering in software in Preview. Hardware submission is experimental and opt-in. No raylib or SDL source paths need to be configured.
 
-## Start an app outside the SDK
+## Vendor the SDK into a standalone app
 
-From the SDK root, choose a fresh directory and ID. The following creates a working project from Studio.
+For projects that share an SDK checkout use [violet.sh new](PROJECTS.md). For a self-contained source tree, the following commands copy Studio and its dependencies to a temporary directory.
 
 ```sh
 source scripts/environment.sh
@@ -158,12 +211,12 @@ To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, s
 
 ## Compatibility in Preview
 
-Run `./compat.sh` with one Violet Agent Preview session to build and launch the nine test apps. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **280 passing checks and 15 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
+Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **515 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
 
 Use the SDK for DNS and jobs. Use violet/fs for larger files. The tests verified 70,000 bytes through a second descriptor, while core:os file helpers failed even for small files. A successful compiler check alone cannot establish runtime support.
 
 ## Verification
 
-`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The ten examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
+`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The fourteen examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
 
 No physical handset was tested. Preview accepted non-silent PCM from all three playback paths. Camera, microphone, speaker output, Bluetooth, haptics and paired Agent requests still need device or service tests. Preview reported no GPU device. See [API.md](API.md) for the boundaries of each adapter.

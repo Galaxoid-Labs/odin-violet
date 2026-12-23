@@ -1,4 +1,5 @@
 package main
+import sdl "vendor:sdl3"
 
 target, score: int
 
@@ -11,7 +12,8 @@ tap :: proc(x, y, seed: int) {
 }
 
 draw :: proc() {
-	rect(0, 0, 720, 1600, 0xff101025)
+	sdl.SetRenderDrawColor(renderer, 16, 16, 37, 255)
+	sdl.RenderClear(renderer)
 	for i in 0 ..< 9 {
 		x, y := 48 + i % 3 * 212, 490 + i / 3 * 212
 		color: u32 = i == target ? 0xff71f5cd : 0xff302b52

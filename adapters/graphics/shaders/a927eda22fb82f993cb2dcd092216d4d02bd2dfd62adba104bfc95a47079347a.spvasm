@@ -1,0 +1,91 @@
+               OpCapability Shader
+          %1 = OpExtInstImport "GLSL.std.450"
+               OpMemoryModel Logical GLSL450
+               OpEntryPoint Fragment %4 "main" %17 %21 %58
+               OpExecutionMode %4 OriginLowerLeft
+               OpSource GLSL 330
+               OpName %4 "main"
+               OpName %13 "texture0"
+               OpName %17 "fragTexCoord"
+               OpName %21 "fragColor"
+               OpName %28 "phase"
+               OpName %58 "finalColor"
+               OpName %63 "tint"
+               OpName %66 "amount"
+               OpDecorate %13 Location 0
+               OpDecorate %13 Binding 0
+               OpDecorate %13 DescriptorSet 0
+               OpDecorate %17 Location 0
+               OpDecorate %21 Location 1
+               OpDecorate %28 Location 2
+               OpDecorate %28 DescriptorSet 0
+               OpDecorate %58 Location 0
+               OpDecorate %63 Location 3
+               OpDecorate %63 DescriptorSet 0
+               OpDecorate %66 Location 1
+               OpDecorate %66 DescriptorSet 0
+          %2 = OpTypeVoid
+          %3 = OpTypeFunction %2
+          %6 = OpTypeFloat 32
+          %7 = OpTypeVector %6 4
+         %10 = OpTypeImage %6 2D 0 0 0 1 Unknown
+         %11 = OpTypeSampledImage %10
+         %12 = OpTypePointer UniformConstant %11
+         %13 = OpVariable %12 UniformConstant
+         %15 = OpTypeVector %6 2
+         %16 = OpTypePointer Input %15
+         %17 = OpVariable %16 Input
+         %20 = OpTypePointer Input %7
+         %21 = OpVariable %20 Input
+         %26 = OpConstant %6 0.5
+         %27 = OpTypePointer UniformConstant %6
+         %28 = OpVariable %27 UniformConstant
+         %30 = OpTypeInt 32 0
+         %31 = OpConstant %30 1
+         %32 = OpTypePointer Input %6
+         %35 = OpConstant %6 12
+         %38 = OpConstant %30 0
+         %41 = OpConstant %6 4
+         %47 = OpTypeVector %6 3
+         %57 = OpTypePointer Output %7
+         %58 = OpVariable %57 Output
+         %62 = OpTypePointer UniformConstant %47
+         %63 = OpVariable %62 UniformConstant
+         %66 = OpVariable %27 UniformConstant
+          %4 = OpFunction %2 None %3
+          %5 = OpLabel
+         %14 = OpLoad %11 %13
+         %18 = OpLoad %15 %17
+         %19 = OpImageSampleImplicitLod %7 %14 %18
+         %22 = OpLoad %7 %21
+         %23 = OpFMul %7 %19 %22
+         %29 = OpLoad %6 %28
+         %33 = OpAccessChain %32 %17 %31
+         %34 = OpLoad %6 %33
+         %36 = OpFMul %6 %34 %35
+         %37 = OpFAdd %6 %29 %36
+         %39 = OpAccessChain %32 %17 %38
+         %40 = OpLoad %6 %39
+         %42 = OpFMul %6 %40 %41
+         %43 = OpFAdd %6 %37 %42
+         %44 = OpExtInst %6 %1 Sin %43
+         %45 = OpFMul %6 %26 %44
+         %46 = OpFAdd %6 %26 %45
+         %51 = OpVectorShuffle %47 %23 %23 2 0 1
+         %53 = OpVectorShuffle %47 %23 %23 1 2 0
+         %55 = OpCompositeConstruct %47 %46 %46 %46
+         %56 = OpExtInst %47 %1 FMix %51 %53 %55
+         %60 = OpVectorShuffle %47 %23 %23 0 1 2
+         %64 = OpLoad %47 %63
+         %65 = OpFMul %47 %56 %64
+         %67 = OpLoad %6 %66
+         %68 = OpCompositeConstruct %47 %67 %67 %67
+         %69 = OpExtInst %47 %1 FMix %60 %65 %68
+         %72 = OpCompositeExtract %6 %23 3
+         %73 = OpCompositeExtract %6 %69 0
+         %74 = OpCompositeExtract %6 %69 1
+         %75 = OpCompositeExtract %6 %69 2
+         %76 = OpCompositeConstruct %7 %73 %74 %75 %72
+               OpStore %58 %76
+               OpReturn
+               OpFunctionEnd

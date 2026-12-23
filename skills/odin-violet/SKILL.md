@@ -1,6 +1,6 @@
 ---
 name: odin-violet
-description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
+description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, animation, accelerometer, tilt, shake gestures, foreground location, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
 ---
 
 # Odin for VioletOS
@@ -13,19 +13,33 @@ Use the checkout supplied by the user. Otherwise look at the parent of the skill
 
 For a fresh checkout, read AGENTS.md and run `./setup.sh`. Setup also links the skill for detected Codex and Claude Code installations unless ODIN_VIOLET_SKIP_SKILLS=1. Preserve any existing conflicting skill. Reuse the user’s installed Odin. Setup can bootstrap a local copy and uses Violet Agent’s bundled Python. Source `scripts/environment.sh` at the SDK root for direct compiler commands. The build scripts resolve pinned graphics and audio dependencies from the active Odin bindings automatically. Do not substitute a desktop archive for the Violet musl build. Check missing pins against the official upstream releases before adding support.
 
+## Create an app for a user
+
+For a new app with native controls, run `./violet.sh new ../hydration --backend native` from the SDK, substituting a fresh name and unused ID. Use PROJECTS.md for the walkthrough. Open the generated folder, read README.md and AGENTS.md, and edit main_linux.odin there. Run ./run.sh preview from the project. Verify a visible result after a tap and report the project path. Use ./run.sh watch for iterative editing. Preserve relative imports. For games choose raylib or sdl3 explicitly.
+
+For GPS or motion read API.md under Location and motion. Declare location in the project manifest only when required. Check both the error and the location state. Keep test fixes distinct and coordinates out of logs. Preview can report accel offline. Accelerometer data cannot supply gyroscope rotation rates.
+
 ## Choose an example
 
 - Start with examples/studio for a canvas and touch loop shared with macOS. Keep drawing and event handling in shared files. Use Odin's _linux.odin and _darwin.odin suffixes for platform entry points.
-- Use examples/hello for raylib ImageDraw operations and examples/tiles for SDL3 software rendering. Use examples/probe to diagnose devices and storage.
-- Put a new app in its own directory. Keep existing projects in place. Choose a unique lowercase ID of at most 12 characters. Reusing an installed ID updates that app and may resume its existing process.
+- Use examples/hello for vendor:raylib Draw calls and examples/tiles for vendor:sdl3 renderer calls. Use examples/probe to diagnose devices and storage.
+- Start with ./violet.sh new ../myapp --backend core for a fresh project. See PROJECTS.md for templates and watch mode. Keep existing projects in place. Choose a unique lowercase ID of at most 12 characters. Reusing an installed ID updates that app and may resume its existing process.
 
 ## Lifecycle, gestures and assets
 
 - Start with examples/orbit for a fixed-step game or examples/native for on-demand UI. Run ./preview.sh orbit to check tap, drag, hold, double-tap and focus transitions. Read violet/app/README.md. Use app.run with a draw callback and let the framework present once. Supply a custom present for SDL3 as in examples/tiles.
+- Read violet/debug/README.md for profiling. Tap the Orbit FPS label to toggle the overlay. Record frame intervals in draw, time update and render separately, and identify the allocator when reporting memory. Keep secrets out of logs.
 - app.run drives a.loop itself. Register timers and socket watches there. Use app.request_frame for deferred redraws, including keyboard deadlines. Keep long-lived data out of the frame temporary allocator. Save on pause, join workers on shutdown and use app.quit for controlled exits.
+- For animation read violet/animation/README.md. Drive anim.advance or anim.spring from app.update using its time.Duration. Retain state across frames and draw the sampled value. For on-demand UI request another frame while active. Use anim.color for packed colors and anim.sprite_frame with assets.tile for frame sequences. Orbit demonstrates crossfades, spring motion and ping-pong loops.
 - Read violet/gesture/README.md. Feed raw events including focus loss. Use the same monotonic clock for feed and tick. Consume all events in the returned batch. Pair multitouch = true with .Slots. Keep virtual sticks and action buttons bound to their own captured contacts.
 - Read violet/assets/README.md. Use assets.embedded with #load or assets.file with an app-owned path. Use a long-lived Store and keep handles pinned through drawing and playback. Release before unloading. Call assets.trim on low memory and assets.destroy after all consumers stop.
-- Use ./preview.sh tests/app sdkapptest core for the 42 lifecycle, gesture and asset checks. The probe owns /data/sdkapptest.bin. Preview can run out of installed app slots. Reuse existing SDK IDs for their intended demos and preserve unrelated apps.
+- Use ./preview.sh tests/app sdkapptest core for the 70 lifecycle, profiling, animation, gesture and asset checks. The probe owns /data/sdkapptest.bin. Preview can run out of installed app slots. Reuse existing SDK IDs for their intended demos and preserve unrelated apps.
+
+## Motion and sensors
+
+Read violet/sensors/README.md. Use examples/sensors/main_linux.odin and run ./preview.sh sensors (Motion Lab, sdksensors). Import the relative violet/sensors package. Poll s.read in the foreground. Handle errno and status independently. Pass .Ready readings to s.update with a persistent Motion and monotonic time.Duration. Check stale even on duplicates. Reset on resume and use touch fallback. Use steering for a calibrated unit stick, tilt for axis angles, events.shake for impulses. Customize a copy of s.DEFAULT.
+
+Preview returned Offline. Test Device mode, then drag in Simulate, center the stick, simulate a shake and reset. Feed recorded vectors in g with distinct sequences. Keep synthetic data clearly labeled. Verify actual axes, frequency and sensitivity on a phone. No gyroscope API was found.
 
 ## Audio playback
 
@@ -43,7 +57,25 @@ For a fresh checkout, read AGENTS.md and run `./setup.sh`. Setup also links the 
 
 ## Native Violet controls
 
-Use examples/native and the native backend for native Studio UI. Read adapters/studio/README.md and adapters/studio/studio.odin for signatures and defaults. Import ui "../../adapters/studio" alongside v "../../violet". The studio shortcut is the older core day/night example. The native shortcut launches Water.
+Run `./preview.sh gallery` for **Components**, the interactive native widget gallery. The separate `sdkuitest` screen is a static rendering check and ignores taps. See examples/gallery. Essentials and More contain 17 sections. Read adapters/studio/WIDGETS.md and examples/gallery/extras.odin for Collection, contextual actions, refresh, toolbars, grouped forms, pickers, loading, toasts and zoom. Schedule collection_tick even while holding still. Clear refreshing when work finishes. Keep viewer source pixels and toast strings alive.
+
+Use examples/gallery/bands.odin for retained scrolling. Start the native compositor once per process, with exclusive input and display ownership. Use physical pixels for views and layer offsets. After set_layer succeeds discard borrowed pixels. Repaint on BAND. Done exits. Test separately with ./preview.sh tests/compat/compositor sdkcpcomp native.
+
+Use preview_palette for temporary colours. Check design.odin, tokens.odin, detail.odin and system.odin for masks, art, glass, motion, tray and ring APIs. Only change system settings, launch other apps or submit Agent requests with explicit user intent. Verify the slider, keyboard and swipe list. System cards takes over the event loop and Done exits the app.
+
+For multi-page apps read adapters/studio/NAVIGATION.md and examples/gallery/navigation.odin. Use ui.Navigation(Page) with nav_init and deferred nav_destroy around app.run. Route nav_event before widget input, clear held state on capture, and call nav_cancel on pause. Draw through nav_draw into the supplied canvas, using the callback destination. Request the next frame when nav_delay is nonnegative. Avoid mutating routes during rendering.
+
+- Use push, replace_page, navigate_back, pop_to and pop_to_root. Use present for .Sheet, .Dialog and .Overlay or popover for anchored menus. Handle explicit dismiss or dismiss_all for locked confirmations. The SDK owns the stack and uses native Faceplate motion and shading. System cards owns a separate event loop.
+- Check Components → Navigation in Preview. Exercise edge cancellation and commit, sheet drag, nested confirmation, timed dismissal, menu placement and reduced motion. Run ./compat.sh to include tests/compat/native/navigation.odin.
+
+Read adapters/studio/NATIVE.md first. Use the native backend for Faceplate, Studio, Paper and Violet's immediate-mode UI. All share the adapters/studio import.
+
+- For a system-managed card screen use examples/cards and ./preview.sh cards. Call ui.run_ui once. Keep the state alive. Use card_stat, canvas, status, button_row and primary_button inside the view. Never store callback frames or borrowed canvases. This loop owns input and presentation. Avoid nesting app.run or calling v.show in it.
+- For themed custom UI follow examples/native. Start with ui.ground and ui.palette. Use ui.list and its measured edges for row hits, ui.segmented with ui.segment_at, ui.level and ui.action_key. Use ui.one_line for bounded labels as in examples/sqlnotes. Controls, lists, motion, effects, immediate, paper and semantics each have an Odin file under adapters/studio.
+- Pair each opaque handle create with exactly one deferred destroy. Use original event microseconds and logical points for scroll, raw pixels for swipes, Paper and Canvas. Keep state across draws and schedule frames while moving. Allow physical validation for tactile feedback and performance.
+- Test ./preview.sh tests/compat/native sdkcpui native and inspect fresh ODCOMPAT output. Preview supports tree_json and private storage. publish_tree currently returns ENOENT on the system /tmp path. Omit sensitive labels and values.
+
+For fixed Studio designs use the same backend. Read adapters/studio/README.md and adapters/studio/studio.odin for signatures and defaults. Import ui "../../adapters/studio" alongside v "../../violet". The studio shortcut is the older core day/night example. The native shortcut launches Water.
 
 - Draw with ui.page, ui.name, ui.row, ui.key and other controls on the open display canvas. Present with v.show. Studio uses 360 × 800 logical points and a packed 720 × 1600 display. Keep the bottom 56 points clear. Convert control bounds with ui.rect and touch coordinates with f32(e.x)/ui.SCALE.
 - Own state and hit testing in Odin. Use v.button_event with a persistent v.Button, and pass pressed = button.held ? 1 : 0 to ui.key. Search and sliders only paint. Handle editing and dragging in the app.
@@ -75,12 +107,12 @@ Use fs.save_json and fs.load_json for settings. Use fs.save_snapshot and fs.load
 
 ## Odin compatibility
 
-Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 280 passes and 15 known failures across 295 checks. Recheck after changing Odin or VioletOS.
+Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 515 passes and 16 known failures across 531 checks. Recheck after changing Odin or VioletOS.
 
 - Use v.save and v.load for small app files. For larger files prefer violet/fs with app-owned names. Preview verified 70,000 bytes through a second descriptor. core:os open can create a file and then report Not_Exist because /proc/self/fd links are unavailable. statx and core:os directory enumeration also failed.
 - Use ordinary heap, fixed, TLSF, tracking and appropriately sized virtual arenas. Reset temporary allocations only after all users finish. Embed assets with #load and import registered image decoders. PNG, JPEG, BMP, QOI, PPM, TGA, gzip, zlib, raw DEFLATE, LZ4 and Shoco passed the tested cases.
 - Use violet/async for inherited scheduling, violet/net for DNS, and poll or epoll with monotonic deadlines. Explicit pthread scheduling, core:thread creation, core:nbio and timerfd_create failed in this configuration.
-- Run ./test.sh for routine local checks. When full Preview testing is requested run ./compat.sh with one session. It replaces sdkcompat, sdkfsprobe, sdkapptest, sdkaudiotest, sdkasync, sdkcpray, sdkcpsdl, sdkcpui and odnetlab and uses public test endpoints. Check fresh logs under build/compatibility. A zero exit means the runtime baseline matched including expected failures. Report failed operations, distinguish compile-only results and review differences before updating baselines. Keep hardware claims separate.
+- Run ./test.sh for routine local checks. When full Preview testing is requested run ./compat.sh with one session. It replaces sdkcompat, sdkfsprobe, sdkapptest, sdkaudiotest, sdkasync, sdkcpray, sdkcpsdl, sdkcpui, sdkcpcomp and odnetlab and uses public test endpoints. The runner uninstalls each probe before the next one. For leftover probes use scripts/python.sh scripts/run_compat.py --cleanup with Preview running. Check fresh logs under build/compatibility. A zero exit means the runtime baseline matched including expected failures. Report failed operations, distinguish compile-only results and review differences before updating baselines. Keep hardware claims separate.
 
 ## Build and verify
 
@@ -98,3 +130,57 @@ Run the last command when installation in Preview is intended. Confirm the targe
 Use the CLI in the selected VioletOS checkout to check status, capture a screenshot, tap a known control and compare a second screenshot. Inspect the latest runtime log for a fresh process or a crash. A successful launch response can be a resumed process. Report what actually ran. Use ./test.sh after changing bindings, and check runtime/open/abi.rs against the current checkout when a layout fails.
 
 Distinguish native Mac rendering, CPU drawing under Preview and hardware GPU execution. The SDL3 adapter renders into mapped memory. Opening a render device or linking a binary does not establish hardware acceleration.
+
+## New projects and automatic rebuilds
+
+Read PROJECTS.md at the SDK root. Use ./violet.sh new ../myapp --backend core
+with an unused directory and unique ID. Choose core, native (Studio), raylib
+or sdl3. Keep relative imports. Use ./run.sh watch from the project with one
+running Preview. It reserves /data/ID.ov and restarts app.run after a successful
+build. Verify visible edits as well as the startup marker. Stop your watcher
+after testing. Use ./run.sh build for a normal bundle. Preserve existing apps
+and data if a non-watch process blocks restart.
+
+## SQLite and SQL Notes
+
+Read violet/sqlite/README.md. Use ./preview.sh sqlnotes for sdksqlnotes
+and leave sdknotes.book and existing sdksqlnotes.db data intact. SQL Notes
+has its own database. For a new app change the database prefix to its ID.
+The SDK detects sqlite3 symbols and compiles the pinned SQLite 3.54.1 C
+source on demand. Use one owner thread for SQLite, a single connection per
+file across processes and the default rollback journal. Keep WAL disabled.
+Bind values, check every step and finalize statements before closing a
+connection. Copy borrowed text and blobs before stepping. Use migrations
+for schema changes. Run ./preview.sh tests/fs sdkfsprobe core for 43 file
+and 43 database checks. The two-launch recovery drill is separate. Use
+only its dedicated scratch ID and files. Never delete an app to free a
+Preview slot without considering its data.
+
+## 2D graphics and Adreno
+
+Read adapters/graphics/README.md. Keep vendor:raylib or vendor:sdl3 imports.
+Use vr.init, vr.present and vr.shutdown around raylib BeginDrawing/EndDrawing.
+Use vs.create, vs.present and vs.destroy for SDL3. Let app.run own presentation.
+Use standard RGBA raylib colors. Reserve vr.ink for borrowed BGRA images.
+Run ./preview.sh hello and ./preview.sh tiles and tap both demos. They
+use .Validate, which encodes eligible geometry and renders pixels in software.
+Check path and vertices after presenting. .Software is the default. Only
+request experimental .Adreno on a compatible handset for hardware tests.
+Use an opaque clear, full viewport and untextured geometry. Textures, text
+and clips fall back to software. Run ./test.sh for mock submission tests
+and ./compat.sh for Preview checks. Never report hardware execution from
+Preview or mock results. Review pinned SDL queue internals and gputest
+source before updating their version or hash.
+
+## Shaders, images and fonts
+
+Read adapters/graphics/SHADERS.md. Put GLSL 330 .frag files at the app
+root. Raylib and SDL3 starters include prism.frag. Edited effects need
+glslangValidator and spirv-dis on PATH. Use rl.LoadShader(nil, filename)
+or exact source with LoadShaderFromMemory. Use vs.load_shader, vs.uniform
+and vs.draw_shader for SDL3. Draw the scene to a texture and switch back
+before sampling. Check the Hello tap and odd Tiles scores. These effects
+run on CPU. Mark the experimental A610 geometry path pending phone tests.
+Hardware shader execution, 3D and SDL_GPU still require implementation.
+Use vendor:sdl3/image and vendor:sdl3/ttf with the sdl3 backend. See
+tests/compat/sdl3/addons.odin for memory streams and font lifetime.

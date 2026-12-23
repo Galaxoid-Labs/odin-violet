@@ -1,8 +1,16 @@
-# Native Studio for Odin
+# Native VioletOS UI for Odin
+
+Run `./preview.sh gallery` for **Components**, the interactive native widget gallery. The separate `sdkuitest` screen is a static rendering check and ignores taps. See [the gallery source](../../examples/gallery/main_linux.odin) and [additional screens](../../examples/gallery/pages.odin). Use the back arrow or swipe from the left edge to return to the previous page. Open **Navigation** to try [transitions and modal presentations](NAVIGATION.md). System cards takes over the event loop and Done exits the app.
+
+Start with the [native UI guide](NATIVE.md) for themed Faceplate controls, motion, Paper, semantics and the system-owned UI loop. The Studio-specific API below remains available for fixed designs.
 
 [Water example](../../examples/native/main_linux.odin) · [Odin API](studio.odin) · [Rust bridge](bridge.rs) · [Preview checks](../../tests/studio/main_linux.odin)
 
 Studio paints into a Violet display owned by Odin. Your app controls layout, state, input, animation and presentation. The bridge calls the actual `violet::faceplate::studio` functions in your VioletOS checkout. It covers all 31 public functions and 27 design constants in the tested version, plus Faceplate icons and typography. It does not bind every other Faceplate module.
+
+## App screens
+
+See [widgets and retained scrolling](WIDGETS.md) and the [Components example](../../examples/gallery) for complete event loops and ownership rules.
 
 ## Keyboard and editable fields
 

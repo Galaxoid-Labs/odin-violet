@@ -2,7 +2,7 @@
 
 Tested December 23, 2026 with Odin dev-2026-11:9a6991685, SDK target linux_arm64, VioletOS source checkout 0b23070 and Violet Agent Preview on Apple Silicon. These are observations for that configuration. The checkout revision identifies the reference source, not a verified firmware hash.
 
-**280 of 295 runtime checks passed.** The [runtime baseline](tests/compat/baseline.tsv) lists every check. A pass covers the operation and inputs shown in its probe. Several failures share the same underlying dependency.
+**515 of 531 runtime checks passed.** The [runtime baseline](tests/compat/baseline.tsv) lists every check. A pass covers the operation and inputs shown in its probe. Several failures share the same underlying dependency.
 
 ## Which APIs to use
 
@@ -18,13 +18,27 @@ Tested December 23, 2026 with Odin dev-2026-11:9a6991685, SDK target linux_arm64
 | Images | PNG, JPEG, BMP, QOI, PPM and TGA loaded from embedded 8 × 8 fixtures | Import each decoder for registration. The checks verify dimensions and pixel buffer length. They do not exercise file loaders. |
 | Storage | POSIX open, reads and writes, seek, pread/pwrite, fsync, fstat, truncate, rename, unlink and opendir | See the filesystem findings below. |
 | Networking | System DNS, background TCP connect, UDP loopback, HTTPS, streamed body, WS on loopback and WSS over the internet | Use violet/net.resolve. The default core:net resolver failed reading configuration via core:os. Direct POSIX reads confirmed /etc/resolv.conf and /etc/hosts exist. See [Networking](NETWORKING.md). |
-| Graphics | Display mapping, event device open, VSync and system status, raylib ImageDraw, SDL3 software rendering, native Studio text measurement and key drawing | The rendering probes check mapped pixels and presentation. GPU open returned ENOENT in Preview. Hardware acceleration is unverified. |
+| Graphics | Display mapping, event device open, VSync and system status, raylib ImageDraw and Draw calls, SDL3 software pixels, experimental GPU command encoding, native Studio text measurement and key drawing | The rendering probes check mapped pixels and presentation. GPU open returned ENOENT in Preview. Hardware acceleration is unverified. |
+
+## Native UI
+
+All 24 [sensor checks](tests/compat/native/sensors.odin) passed in a fresh native probe. Preview reported the accelerometer offline. Parsing, tilt, smoothing, calibration, timing and shake detection used deterministic samples. Live readings and axis signs require a phone. The baseline includes these 24 additions to the prior full run.
+
+All 25 [navigation checks](tests/compat/native/navigation.odin) passed. They exercise stack boundaries, gesture tracking and cancellation, transition pixels, reduced motion, nested sheets and dialogs, overlay expiry, menu placement, input blocking and cleanup. The native probe includes 167 checks, covering [widgets](tests/compat/native/widgets.odin), [drawing and input details](tests/compat/native/detail.odin) and the earlier UI checks. All 12 [compositor checks](tests/compat/compositor/main.odin) passed in a separate process, including layer transfer, recycling, multiple views and band replacement. The single outstanding failure is system UI tree publication.
+
+The [native probe](tests/compat/native/faceplate.odin) adds 36 checks. The 35 passing checks cover control geometry, colours, UTF-8 wrapping, list hit regions, notices, motion, swipes, effects, Paper output, UI tree JSON and a private snapshot round trip. The probe removes its `sdkcpui.tree-check` scratch file. The other 15 existing failures are unchanged.
+
+`faceplate.publish` failed with errno 2 (`ENOENT`) in Preview. Violet's semantic publisher targets `/tmp/.ui-tree-sdkcpui.json`. Use `tree_json` with app-owned storage for debugging. This does not publish a system tree.
+
+Manual Preview checks covered Practice's native callbacks and custom canvas, Water's goal, switch, add and undo, and the SQL Notes list renderer with long synthetic text. The probes call haptic APIs. Physical feedback and device frame rates remain unverified. See [native UI](adapters/studio/NATIVE.md).
 
 ## Lifecycle, input and resources
 
-All 42 [app and resource checks](tests/app) passed in sdkapptest. Nine cover lifecycle, frame timing, failure cleanup and reopening. Fifteen replay gestures and virtual controls. Eighteen exercise cache lifetime, file reads, six image formats, sprite regions, blending and sound decoding. This probe writes and removes /data/sdkapptest.bin.
+All 70 [app and resource checks](tests/app) passed in sdkapptest. Nine cover lifecycle, frame timing, failure cleanup and reopening. Fifteen replay gestures and virtual controls. Eleven cover profiling, tracked memory, logging and clipped overlay drawing. Seventeen cover animation timing, easing, interpolation, springs and sprite indexing. Eighteen exercise cache lifetime, file reads, six image formats, sprite regions, blending and sound decoding. This probe writes and removes /data/sdkapptest.bin.
 
 [Orbit](examples/orbit/main_linux.odin) also handled tap, drag, hold and double-tap in Preview. Switching apps produced a pause and resume. The displayed frame counter reached the requested 30 FPS in this session. Two-finger transforms were verified with synthetic slot events. Handset latency and frame rate remain unmeasured.
+
+The animation host tests also sample all 31 core:math/ease curves and check duration overflow and alternating endpoints. See the [animation guide](violet/animation/README.md).
 
 ## Keyboard and Notes findings
 
@@ -53,6 +67,10 @@ These operations cover common app needs. Code written against core:nbio requires
 
 ## Filesystem findings
 
+The same sdkfsprobe app runs [43 database checks](tests/fs/sqlite.odin) against sdkfsprobe.sql and private in-memory databases. All 36 SQLite checks and seven SQL Notes checks passed. Coverage includes typed values, streamed blobs, statement reuse, rollback, nested savepoints, migrations, JSON, FTS5, index maintenance, pagination, backup, restore, read-only reopening and integrity checks.
+
+In a separate [two-process drill](tests/sql-recovery/main_linux.odin), an app exited with an open journal and 24 uncommitted updates. The next process recovered all 24 original rows and integrity_check returned ok. This covers process exit in Preview. Hardware power loss remains untested. Violet's runtime grants advisory locks unconditionally. Use a single owner thread and one connection per file across processes. The [SQLite guide](violet/sqlite/README.md) covers limitations and instructions.
+
 All 43 [violet/fs checks](tests/fs/main_linux.odin) passed. Use [violet/fs](violet/fs/README.md) for app files and journals. The separate sdkfsprobe test app uses its own sdkfsprobe.test directory and checks directory traversal, bounded reads, large copies, temporary-file collisions, JSON and recovery after intentionally damaged test snapshots. Tally also restored saved counts in two fresh app processes.
 
 The 4,096-byte cap in v.save belongs to the SDK helper. The [platform probe](tests/compat/platform.odin) wrote and read 4,096, 16,384, 65,536 and 70,000 bytes through POSIX descriptors and verified all 70,000 bytes through a second descriptor. This tests a live mount. It does not establish crash durability, a file size ceiling or a guaranteed quota.
@@ -69,7 +87,7 @@ Start one Violet Agent Preview session, then run from the repository root.
 ./compat.sh
 ```
 
-The suite builds and replaces Preview apps with the IDs sdkcompat, sdkfsprobe, sdkapptest, sdkaudiotest, sdkasync, sdkcpray, sdkcpsdl, sdkcpui and odnetlab. Keep those IDs for testing. It leaves other apps installed. Allow internet access in Preview for sdkcompat and odnetlab when prompted. The suite uses example.com and echo.websocket.org, UDP loopback port 37913 and TCP loopback port 37914. The filesystem tests reserve /data/sdkcompat.{tmp,new,dir,io,mv} for scratch files. Probes print to runtime.log and exit on their own.
+The suite builds and replaces Preview apps with the IDs sdkcompat, sdkfsprobe, sdkapptest, sdkaudiotest, sdkasync, sdkcpray, sdkcpsdl, sdkcpui, sdkcpcomp and odnetlab. The runner tries to uninstall each probe immediately after its run, including on failure or keyboard interrupt. Only one free app slot is needed. Logs and reports remain under `build/compatibility`. After a hard stop, run `scripts/python.sh scripts/run_compat.py --cleanup` with Preview running. Cleanup skips built-ins and unexpected titles. Reserve those IDs for tests. It leaves other apps installed. Allow internet access in Preview for sdkcompat and odnetlab when prompted. The suite uses example.com and echo.websocket.org, UDP loopback port 37913 and TCP loopback port 37914. The filesystem tests reserve /data/sdkcompat.{tmp,new,dir,io,mv} for scratch files. Probes print to runtime.log and exit on their own.
 
 | Command | Coverage |
 | --- | --- |
@@ -89,3 +107,22 @@ The tested vendor adapters were raylib 6.2.0, SDL 3.4.18 and SDL3_mixer 3.2.4. A
 ## Boundaries
 
 This suite samples common app and game operations. It does not execute every Odin procedure or the complete upstream test tree. Real phone performance, GPU rendering, physical audio, camera, Bluetooth, sensors, consent workflows, persistence across reboot and paired Agent behavior need separate testing. The network group contains several assertions per reported result. The graphics checks exercise rendering without simulating user interaction.
+
+## Rendering backend checks
+
+The [2D adapter checks](adapters/graphics/README.md) include raylib and SDL3 cases. Preview rendered shapes, camera transforms, clips, text,
+textures, updated pixels, alpha blending and SDL geometry. Both adapters
+validated generated A610 commands for eligible geometry and fell back to
+software on an explicit .Adreno request. The host mock checks submission
+and failures. No physical GPU was used. Texture sampling remains on CPU.
+
+### Fragment programs and addons
+
+The raylib probe has 17 checks and the SDL3 probe has 18, including
+15 additional checks across both. Preview covers GLSL fragment output,
+uniform updates, offscreen textures, conditional discard, PNG decoding,
+custom TrueType font metrics and pixels, and raylib collision checks.
+The tiny v.ttf fixture contains an original V outline and space.
+The software fragment path is verified in Preview. Mark A610 execution
+and performance **pending phone testing**. Hardware custom shaders and
+SDL_GPU are unimplemented. See [shader details](adapters/graphics/SHADERS.md).

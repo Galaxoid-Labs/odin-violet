@@ -7,6 +7,7 @@ S="${VIOLET_AGENT_SUPPORT_DIR:-$HOME/Library/Application Support/Violet Agent}"
 case "${1:-}" in
   orbit) name=sdkorbit; title="Orbit" ;;
   sensors) name=sdksensors; title="Motion Lab" ;;
+  postcard) name=sdkpost; title="Postcard" ;;
   sqlnotes) name=sdksqlnotes; title="SQL Notes" ;;
   notes) name=sdknotes; title="Notes" ;;
   audio) name=sdkaudio; title="Sound Lab" ;;

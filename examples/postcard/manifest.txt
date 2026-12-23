@@ -1,0 +1,2 @@
+caps: camera
+why: Take one photo for your postcard when you choose Camera.

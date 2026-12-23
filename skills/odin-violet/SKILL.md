@@ -1,6 +1,6 @@
 ---
 name: odin-violet
-description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, animation, accelerometer, tilt, shake gestures, foreground location, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
+description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, animation, accelerometer, tilt, shake gestures, foreground location, camera capture, images, BLE, Wi-Fi, haptics, preferences, Agent model requests, localization, rich text, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
 ---
 
 # Odin for VioletOS
@@ -34,6 +34,17 @@ For GPS or motion read API.md under Location and motion. Declare location in the
 - Read violet/gesture/README.md. Feed raw events including focus loss. Use the same monotonic clock for feed and tick. Consume all events in the returned batch. Pair multitouch = true with .Slots. Keep virtual sticks and action buttons bound to their own captured contacts.
 - Read violet/assets/README.md. Use assets.embedded with #load or assets.file with an app-owned path. Use a long-lived Store and keep handles pinned through drawing and playback. Release before unloading. Call assets.trim on low memory and assets.destroy after all consumers stop.
 - Use ./preview.sh tests/app sdkapptest core for the 70 lifecycle, profiling, animation, gesture and asset checks. The probe owns /data/sdkapptest.bin. Preview can run out of installed app slots. Reuse existing SDK IDs for their intended demos and preserve unrelated apps.
+
+## Application services
+
+Read APPLICATIONS.md and examples/postcard/main_linux.odin. Run ./preview.sh postcard (sdkpost). Use the built-in picture for tests. Rotate, mirror, switch languages, tap Done and reopen to check preferences. Restore the sample and save a PNG. Avoid permission prompts for unrelated features.
+
+- Use violet/permissions.validate on manifest text, then request_declared on an intentional action. Handle Pending with a delayed frame and provide a denied state. Do not claim privileged capabilities or shared tmp names.
+- Use violet/preferences for small typed settings. Reserve the app-owned .a and .b journal slots. Keep secrets out of ordinary preferences. Use violet/camera with a reusable buffer and violet/images for cached handles, crop, quarter turns and PNG or QOI encoding. Close on pause and keep capture work off the UI loop for streaming.
+- Use violet/bluetooth.watch on the app loop, drain next until EAGAIN and unwatch before close. Use violet/wifi for state and network lists. Use violet/location for foreground distance and bearings. Keep simulated fixes separate. Schedule violet/haptics patterns without sleeping.
+- Use violet/agent for a paired model only on explicit user intent. Keep blocking reads on a worker. Destroy each decoded message. Test with local fixtures without sending prompts or images.
+
+For Studio read adapters/studio/WIDGETS.md under Compose screens. Use stack, flow, adaptive_grid and intrinsic label measurement. Keep Markdown spans, layout runs and source strings alive through link input. Use Catalog with a fallback language, validate_form for field errors and Access for keyboard focus and public semantic labels. Save private snapshots only when requested. The system UI tree path remains unavailable. Components → Navigation also supports Wipe, Zoom and Drop. Honor reduced motion on both pages and animated frames.
 
 ## Motion and sensors
 
@@ -107,7 +118,7 @@ Use fs.save_json and fs.load_json for settings. Use fs.save_snapshot and fs.load
 
 ## Odin compatibility
 
-Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 515 passes and 16 known failures across 531 checks. Recheck after changing Odin or VioletOS.
+Read COMPATIBILITY.md and tests/compat/baseline.tsv when choosing standard library APIs. The December 23 Preview baseline recorded 571 passes and 16 known failures across 587 checks. Recheck after changing Odin or VioletOS.
 
 - Use v.save and v.load for small app files. For larger files prefer violet/fs with app-owned names. Preview verified 70,000 bytes through a second descriptor. core:os open can create a file and then report Not_Exist because /proc/self/fd links are unavailable. statx and core:os directory enumeration also failed.
 - Use ordinary heap, fixed, TLSF, tracking and appropriately sized virtual arenas. Reset temporary allocations only after all users finish. Embed assets with #load and import registered image decoders. PNG, JPEG, BMP, QOI, PPM, TGA, gzip, zlib, raw DEFLATE, LZ4 and Shoco passed the tested cases.

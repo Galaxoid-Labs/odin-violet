@@ -27,9 +27,13 @@ nav_button :: proc(c: v.Canvas, id: int, x, y, w: f32, label: string, tone: ui.T
 	target(id, x, y, w, 52)
 }
 navigation_page :: proc(c: v.Canvas) {
-	ui.group_label(c, "Page transition", 12, 106, 336)
-	ui.segmented(c, 12, 148, 336, {"Slide", "Rise", "Fade"}, int(transition))
-	target(0, 12, 148, 336, 48)
+	styles := [6]string{"Slide", "Rise", "Fade", "Wipe", "Zoom", "Drop"}
+	for label, i in styles {
+		x, y := 12 + 114 * f32(i % 3), 96 + 54 * f32(i / 3)
+		selected := ui.Transition(i + (i >= 3 ? 1 : 0)) == transition
+		ui.action_key(c, x, y, 108, 48, label, "", selected ? .Strong : .Key, down == 10 + i)
+		target(10 + i, x, y, 108, 48)
+	}
 	nav_button(c, 1, 12, 212, 336, "Open details", .Strong)
 	ui.group_label(c, "Presentations", 12, 294, 336)
 	nav_button(c, 2, 12, 334, 336, "Bottom sheet")
@@ -84,8 +88,9 @@ nav_action :: proc(page: Page, id: int, e: v.Event) {
 	#partial switch page {
 	case .Navigation:
 		switch id {
-		case 0:
-			transition = ui.Transition(ui.segment_at(f32(e.x) / 2, 12, 336, 3))
+		case 10 ..= 15:
+			i := id - 10
+			transition = ui.Transition(i + (i >= 3 ? 1 : 0))
 		case 1:
 			ui.push(&nav, .Details, transition)
 		case 2:

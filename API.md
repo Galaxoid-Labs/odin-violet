@@ -2,6 +2,22 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Application services
+
+See [the application guide](APPLICATIONS.md) for permission prompts, ownership, fallback behavior and [Postcard](examples/postcard/main_linux.odin).
+
+| Package | Entry points |
+| --- | --- |
+| [permissions](violet/permissions/permissions.odin) | validate, request_declared, request |
+| [preferences](violet/preferences/preferences.odin) | load, save, reset |
+| [images](violet/images/images.odin) | acquire, crop, resize, transform, encode, save |
+| [camera](violet/camera/camera.odin) | open, capture, convert, preview, close |
+| [bluetooth](violet/bluetooth/bluetooth.odin) | scan, connect, discover, read, write, subscribe, next, watch |
+| [wifi](violet/wifi/wifi.odin) | read, scan, list, bars |
+| [location](violet/location/location.odin) | read, poll, update, distance, bearing |
+| [haptics](violet/haptics/haptics.odin) | pattern, start, tick, advance, cancel |
+| [agent](violet/agent/agent.odin) | encode, begin, next, ask, structured, destroy |
+
 ## Application framework
 
 - [violet/app](violet/app/README.md) owns display, events, epoll and frame pacing. Use .On_Demand for static UI. Supply update and fixed_step for deterministic simulation steps. Use request_frame for delayed redraws and quit for controlled shutdown.

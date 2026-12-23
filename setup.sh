@@ -49,7 +49,7 @@ odin version
 scripts/python.sh --version
 cmake --version
 ./test.sh
-for app in orbit sensors sqlnotes notes audio studio native cards gallery files online probe hello tiles; do
+for app in orbit postcard sensors sqlnotes notes audio studio native cards gallery files online probe hello tiles; do
     ./build.sh "$app"
 done
 if [[ "${ODIN_VIOLET_SKIP_SKILLS:-0}" != 1 ]]; then

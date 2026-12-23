@@ -2,7 +2,7 @@
 
 Build native VioletOS apps and games in Odin on a Mac. The core package talks to the Open Runtime through Odin's POSIX bindings and a small foreign declaration for ioctl. No Rust compiler, custom C bridge or graphics dependency is required for the core.
 
-[Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
+[Application services](APPLICATIONS.md) · [Compatibility](COMPATIBILITY.md) · [API reference](API.md) · [Core example](examples/studio/main.odin) · [Agent skill](skills/odin-violet/SKILL.md)
 
 ## First run
 
@@ -18,7 +18,7 @@ cd odin-violet
 ./setup.sh
 ```
 
-Setup runs the tests, checks the VioletOS ABI, builds all fourteen examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
+Setup runs the tests, checks the VioletOS ABI, builds all fifteen examples and links the [agent skill](#agent-skill) for detected Codex and Claude Code installations. The first run needs internet access. Downloads stay in the ignored build directory. No administrator access, shell profile changes or separate Python installation are needed.
 
 - **Odin** — Setup uses the compiler on PATH. If none is available, it downloads the official Apple Silicon dev-2026-11a archive, verifies its SHA-256 and installs it under build/tools/odin. The scripts find that copy automatically.
 - **Python and CMake** — The SDK uses Violet Agent’s Python for packaging, testing and Preview control. It uses the bundled CMake when none is on PATH. For the optional Mac window, SDL needs CMake 3.24 or newer. If necessary, the Mac script downloads and verifies a local copy of CMake 3.31.6. Python is only used on the Mac.
@@ -73,6 +73,7 @@ Tap the switch to swap night and day. The installer targets the local emulator o
 
 | Example | Command | What to try |
 | --- | --- | --- |
+| Postcard | `./preview.sh postcard` | Rotate and mirror a sample or camera frame, switch languages, and save a private PNG. |
 | Motion Lab | `./preview.sh sensors` | [Tilt controls](violet/sensors/README.md), orientation, calibration and shake detection. Drag the simulated level in Preview. |
 | Orbit | `./preview.sh orbit` | Switch planets, drag, hold to pause, double-tap to reset or pinch and rotate with two fingers. |
 | SQL Notes | `./preview.sh sqlnotes` | Add a note, search by a word prefix, then edit or delete it. |
@@ -211,12 +212,12 @@ To skip linking, run `ODIN_VIOLET_SKIP_SKILLS=1 ./setup.sh`. To use the skill, s
 
 ## Compatibility in Preview
 
-Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **515 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
+Run `./compat.sh` with one Violet Agent Preview session to build and launch the ten test apps. The runner removes each probe before installing the next one and keeps the logs in `build/compatibility`. The [compatibility guide](COMPATIBILITY.md) lists their IDs, scratch files, network endpoints and workarounds. The December 23 baseline records **571 passing checks and 16 known failures**. The runner compares current results with that baseline and flags changes in either direction. Normal setup does not launch Preview.
 
 Use the SDK for DNS and jobs. Use violet/fs for larger files. The tests verified 70,000 bytes through a second descriptor, while core:os file helpers failed even for small files. A successful compiler check alone cannot establish runtime support.
 
 ## Verification
 
-`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The fourteen examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
+`./test.sh` runs host tests, checks ABI constants and layouts against the local VioletOS sources, vets the core package and checks the examples for ARM64. It does not install apps. The fifteen examples were built and tapped in Violet Agent Preview. VSync, system queries, touch, storage and the software graphics adapters were exercised. The Mac window passed a single-frame smoke test.
 
 No physical handset was tested. Preview accepted non-silent PCM from all three playback paths. Camera, microphone, speaker output, Bluetooth, haptics and paired Agent requests still need device or service tests. Preview reported no GPU device. See [API.md](API.md) for the boundaries of each adapter.

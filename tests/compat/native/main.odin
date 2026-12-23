@@ -33,6 +33,7 @@ main :: proc() {
 	widgets_checks(c)
 	detail_checks(c)
 	sensor_checks()
+	application_checks(c)
 	editor_checks(c)
 	keyboard_checks(c)
 	notebook_checks()

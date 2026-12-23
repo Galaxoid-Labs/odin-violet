@@ -11,6 +11,9 @@ Transition :: enum u32 {
 	Rise,
 	Fade,
 	Instant,
+	Wipe,
+	Zoom,
+	Drop,
 }
 Presentation :: enum {
 	Page,

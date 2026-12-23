@@ -24,6 +24,32 @@ pub unsafe extern "C" fn ovn_compose(dst: *mut u32, src: *const u32, visible: f3
             let count = (1600. * t).round() as usize * W;
             dst[N - count..].copy_from_slice(&src[..count]);
         }
+        4 => {
+            let count = (t * W as f32).round() as usize;
+            for (row, front) in dst.chunks_exact_mut(W).zip(src.chunks_exact(W)) {
+                row[..count].copy_from_slice(&front[..count]);
+            }
+        }
+        5 => {
+            let scale = 0.88 + 0.12 * t;
+            for y in 0..1600 {
+                let sy = ((y as f32 - 799.5) / scale + 799.5).round() as i32;
+                if !(0..1600).contains(&sy) {
+                    continue;
+                }
+                for x in 0..W {
+                    let sx = ((x as f32 - 359.5) / scale + 359.5).round() as i32;
+                    if (0..W as i32).contains(&sx) {
+                        let d = &mut dst[y * W + x];
+                        *d = violet::mix(*d, src[sy as usize * W + sx as usize], t);
+                    }
+                }
+            }
+        }
+        6 => {
+            let count = (1600. * t).round() as usize * W;
+            dst[..count].copy_from_slice(&src[N - count..]);
+        }
         _ => {
             for (d, s) in dst.iter_mut().zip(src) {
                 *d = violet::mix(*d, *s, t)

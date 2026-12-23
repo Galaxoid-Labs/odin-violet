@@ -14,12 +14,12 @@ scripts/python.sh scripts/test_skills.py
 scripts/python.sh scripts/test_project.py
 scripts/python.sh scripts/test_shaders.py
 odin check violet -no-entry-point -target:linux_arm64 -vet
-for example in orbit sensors sqlnotes notes audio studio native cards gallery files online hello tiles probe; do
+for example in orbit postcard sensors sqlnotes notes audio studio native cards gallery files online hello tiles probe; do
     odin check "examples/$example" -target:linux_arm64
 done
 odin check adapters/studio -target:linux_arm64 -no-entry-point -vet
 odin check tests/studio -target:linux_arm64
-for package in sensors animation debug sqlite app gesture assets audio async net http websocket fs; do
+for package in permissions preferences location haptics wifi bluetooth camera images agent sensors animation debug sqlite app gesture assets audio async net http websocket fs; do
     odin check "violet/$package" -target:linux_arm64 -no-entry-point -vet
 done
 odin check tests/network -target:linux_arm64

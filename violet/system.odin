@@ -67,6 +67,9 @@ Capability :: enum {
 	Camera,
 	Bluetooth,
 	LLM,
+	Location,
+	Jit,
+	Install_Apps,
 }
 Consent :: enum {
 	Unknown,
@@ -76,12 +79,15 @@ Consent :: enum {
 }
 consent :: proc(cap: Capability) -> (result: Consent, err: Error) {
 	cmds := [Capability]string {
-		.Net       = "consent net",
-		.Audio_Out = "consent audio-out",
-		.Mic       = "consent mic",
-		.Camera    = "consent camera",
-		.Bluetooth = "consent bluetooth",
-		.LLM       = "consent llm",
+		.Net          = "consent net",
+		.Audio_Out    = "consent audio-out",
+		.Mic          = "consent mic",
+		.Camera       = "consent camera",
+		.Bluetooth    = "consent bluetooth",
+		.LLM          = "consent llm",
+		.Location     = "consent location",
+		.Jit          = "consent jit",
+		.Install_Apps = "consent install-apps",
 	}
 	buf: [128]byte
 	reply := sys(cmds[cap], buf[:]) or_return

@@ -45,6 +45,7 @@ In `main_linux.odin`, follow the counter from input to screen.
 | Editable text | [Keyboard](adapters/studio/KEYBOARD.md) | [Notes](examples/notes) |
 | Saved records | [SQLite](violet/sqlite/README.md) | [SQL Notes](examples/sqlnotes) |
 | HTTP and WebSockets | [Networking](NETWORKING.md) | [Network Lab](examples/online) |
+| Camera, images, preferences and permissions | [Application services](APPLICATIONS.md) | [Postcard](examples/postcard/main_linux.odin) |
 | Tilt and shakes | [Sensors](violet/sensors/README.md) | [Motion Lab](examples/sensors/main_linux.odin) |
 | Location | [Device access](API.md#location-and-motion) | [Location parser tests](violet/sdk_test.odin) |
 

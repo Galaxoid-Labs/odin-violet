@@ -1,6 +1,6 @@
 ---
 name: odin-violet
-description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, native Faceplate Studio UI, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
+description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, native Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
 ---
 
 # Odin for VioletOS
@@ -25,7 +25,17 @@ Use examples/native and the native backend for native Studio UI. Read adapters/s
 
 - Draw with ui.page, ui.name, ui.row, ui.key and other controls on the open display canvas. Present with v.show. Studio uses 360 × 800 logical points and a packed 720 × 1600 display. Keep the bottom 56 points clear. Convert control bounds with ui.rect and touch coordinates with f32(e.x)/ui.SCALE.
 - Own state and hit testing in Odin. Use v.button_event with a persistent v.Button, and pass pressed = button.held ? 1 : 0 to ui.key. Search and sliders only paint. Handle editing and dragging in the app.
-- The SDK builds its Rust bridge offline from VIOLET_OS using Violet Agent’s toolchain. Keep the bridge and Odin bindings at the same revision. Avoid global Rust installs. Use ./preview.sh tests/studio sdkuitest native to exercise the bridge when requested. Verify the success heading and components in a screenshot.
+- For Studio alone the SDK builds its Rust bridge offline from VIOLET_OS using Violet Agent’s toolchain. Keep the bridge and Odin bindings at the same revision. Avoid global Rust installs. Use ./preview.sh tests/studio sdkuitest native to exercise the bridge when requested. Verify the success heading and components in a screenshot.
+
+## Networked apps and background work
+
+Read NETWORKING.md and examples/online/main_linux.odin. Use `./preview.sh online` for Network Lab. Add net to the existing caps line in manifest.txt for network use. The first connection can prompt for consent. Never send user data or credentials to the demo endpoints.
+
+- Import net "../../violet/net" for IPv4 DNS via getaddrinfo, TCP, UDP, async dialing and polling. Odin's default resolver could not read /etc/resolv.conf in Preview. Always close sockets.
+- Import jobs "../../violet/async" for inherited-scheduling workers. Keep Job and data addresses stable through join. Check jobs.ready or poll jobs.fd together with event input. Use cooperative cancellation. The tested runtime lacks sched_setscheduler for core:thread and io_uring_setup for core:nbio.
+- Import http "../../violet/http" for HTTPS. Keep an http.Task alive, call get_async or request_async, then ready and result. Check transport errors separately from status. Destroy each Response after consuming its borrowed bytes and headers. Discard active tasks at shutdown.
+- Import ws "../../violet/websocket" for asynchronous WS and WSS. Prefer WSS for remote hosts. Check state, send_text or send, and drain recv until .Pending. Retry .Queue_Full later. Keep the app ticking while active. Close, wait for finished and destroy the client. The completion descriptor only signals exit.
+- The build auto-detects networking from Odin symbols for each graphics backend. Preserve the SDK bridge and Cargo.lock. The first build downloads crates using Violet Agent’s Cargo. Run `bash scripts/bridge.sh test` for host checks. When live testing is appropriate use `./preview.sh tests/network odnetlab core` and check the latest runtime log for NETWORK all checks passed. It uses example.com and echo.websocket.org.
 
 ## Implement
 

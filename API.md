@@ -56,6 +56,10 @@ Use defer v.close(fd) after successful descriptor opens. Buffers returned by sys
 
 The raylib adapter exposes a borrowed image and color conversion for CPU ImageDraw operations. Do not unload or resize the mapped image. The SDL3 adapter owns its renderer and surface wrapper, borrows the canvas and flushes drawing before presentation. Destroy it before the display. The desktop adapter supplies a separate Mac window and maps mouse events into touch events. None of these adapters replaces the OS permission model or the full Rust Faceplate library.
 
+## Networking
+
+See [Networking on VioletOS](NETWORKING.md) for all four packages and their cleanup rules. Use [net](violet/net/net.odin) for sockets, [async](violet/async/async.odin) for pollable jobs, [http](violet/http/http.odin) for native HTTPS and [websocket](violet/websocket/websocket.odin) for background WS and WSS. Declare `caps: net` for network access. The low-level v.connect_tcp helper remains available.
+
 ## Native Studio
 
 [Studio API and examples](adapters/studio/README.md) cover the native backend, UI controls, typography, layout and scroll effects. The package lives in adapters/studio. The Water example runs with `./preview.sh native`. The existing studio shortcut is a core-only drawing demo.

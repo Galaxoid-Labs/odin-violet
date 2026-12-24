@@ -5,6 +5,7 @@ source "$root/scripts/environment.sh"
 V="${VIOLET_OS:-$HOME/Developer/VioletOS}"
 S="${VIOLET_AGENT_SUPPORT_DIR:-$HOME/Library/Application Support/Violet Agent}"
 case "${1:-}" in
+  clock) name=sdkclock ;;
   orbit) name=sdkorbit ;;
   sensors) name=sdksensors ;;
   postcard) name=sdkpost ;;

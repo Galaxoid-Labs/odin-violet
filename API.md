@@ -2,6 +2,14 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Timers and background work
+
+See [Clock and the timing guide](TIMING.md) for ownership, lifecycle, permissions and recovery.
+
+- [violet/timers](violet/timers) tracks countdowns, repeating deadlines, missed periods, snapshots, stopwatch splits and formatting.
+- [violet/background](violet/background) provides manual CPU leases, automatic renewal on an async loop and diagnostics.
+- [violet/notifications](violet/notifications) validates and posts system notices and schedules cancellable reminders on a running loop. No OS wake-up or relaunch is implied.
+
 ## Studio pull to refresh
 
 See [Refresh_Control](adapters/studio/REFRESH.md) for collection and custom-surface gestures, haptic cues, animated feedback, localized labels and async request completion.

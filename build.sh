@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
+  clock) src="$root/examples/clock"; name=sdkclock; backend=native ;;
   orbit) src="$root/examples/orbit"; name=sdkorbit; backend=native ;;
   sensors) src="$root/examples/sensors"; name=sdksensors; backend=native ;;
   postcard) src="$root/examples/postcard"; name=sdkpost; backend=native ;;
@@ -17,7 +18,7 @@ case "${1:-}" in
   native) src="$root/examples/native"; name=sdkwater; backend=native ;;
   probe) src="$root/examples/probe"; name=sdkprobe; backend=core ;;
   tiles) src="$root/examples/tiles"; name=sdktiles; backend=sdl3 ;;
-  *) src="$(cd "${1:?use orbit, postcard, sensors, sqlnotes, notes, audio, hello, probe, studio, cards, gallery, native, files, online, tiles or an app directory}" && pwd)"
+  *) src="$(cd "${1:?use clock, orbit, postcard, sensors, sqlnotes, notes, audio, hello, probe, studio, cards, gallery, native, files, online, tiles or an app directory}" && pwd)"
      name="${2:?provide an app id}"; backend="${3:-core}" ;;
 esac
 [[ "$name" =~ ^[a-z0-9][a-z0-9_-]{0,11}$ ]] || { echo "Invalid package name" >&2; exit 1; }

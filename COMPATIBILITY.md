@@ -138,3 +138,7 @@ The tiny v.ttf fixture contains an original V outline and space.
 The software fragment path is verified in Preview. Mark A610 execution
 and performance **pending phone testing**. Hardware custom shaders and
 SDL_GPU are unimplemented. See [shader details](adapters/graphics/SHADERS.md).
+
+## Clock and background work
+
+December 24, 2026, Violet Agent Preview. These additional [timing checks](TIMING.md) are separate from the 639-check baseline. A normal Odin process froze after about 15 seconds behind Home. A wake-locked probe ran for 23 seconds. The ovtiming probe passed shared logic tests, manual renewal, diagnostics, cancellation, past-due scheduling, repeat recovery from storage and a 17-second background notice. Clock passed preset and duration changes, pause and resume, stopwatch laps, world times, paused and running process restarts, background completion and lock release. The final one-shot build posted successfully and froze after releasing the lock. The probe was uninstalled. A successful system reply establishes acceptance only. Long renewal intervals, real handset suspend, memory pressure and overnight delivery were not tested.

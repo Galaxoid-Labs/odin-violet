@@ -1,6 +1,6 @@
 ---
 name: odin-violet
-description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, animation, accelerometer, tilt, shake gestures, foreground location, camera capture, images, BLE, Wi-Fi, haptics, preferences, Agent model requests, localization, rich text, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
+description: Create, port, debug, or test Odin apps and games on VioletOS using the odin-violet SDK. Use for its device bindings, app lifecycle, timers, notifications, wake locks, animation, accelerometer, tilt, shake gestures, foreground location, camera capture, images, BLE, Wi-Fi, haptics, preferences, Agent model requests, localization, rich text, gesture input, assets, file storage, audio playback, native keyboard and text editing, Faceplate Studio UI, HTTPS, async WebSockets, TCP and UDP, ARM64 builds, raylib or SDL3 adapters, and Violet Agent Preview. Use the platform’s own guides for OS development or non-Odin apps.
 ---
 
 # Odin for VioletOS
@@ -163,6 +163,8 @@ Use the CLI in the selected VioletOS checkout to check status, capture a screens
 Distinguish native Mac rendering, CPU drawing under Preview and hardware GPU execution. The SDL3 adapter renders into mapped memory. Opening a render device or linking a binary does not establish hardware acceleration.
 
 ## New projects and automatic rebuilds
+
+For reminders, background work and clocks read TIMING.md and examples/clock/main_linux.odin. Run ./preview.sh clock. Use violet/timers with time.tick_since(a.origin), poll before saving and persist with an app-ID-prefixed name. Use violet/notifications for immediate notices or cancellable Pending reminders. Use one violet/background Guard per process only during active work. Keep callback storage stable, cancel and release on every exit, and check renewal failures. Draw callbacks pause behind Home. Use a.loop for deadlines and recheck on resume. Preview verified background posting and restart recovery. Never promise OS-scheduled wake-ups or delivery after termination.
 
 New projects pin vendor/odin-violet as a Git submodule. Use the app's run.sh
 and pinned SDK guide. Restore a changed pin with git submodule update --init --recursive.

@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-EXAMPLES = {'orbit': 'Orbit', 'sensors': 'Motion Lab', 'postcard': 'Postcard', 'sqlnotes': 'SQL Notes', 'notes': 'Notes', 'audio': 'Sound Lab', 'hello': 'SDK Hello', 'tiles': 'SDK Tiles', 'studio': 'SDK Studio', 'files': 'SDK Tally', 'online': 'SDK Online', 'gallery': 'Components', 'cards': 'Practice', 'native': 'SDK Water', 'probe': 'SDK Probe'}
+EXAMPLES = {'clock': 'Clock', 'orbit': 'Orbit', 'sensors': 'Motion Lab', 'postcard': 'Postcard', 'sqlnotes': 'SQL Notes', 'notes': 'Notes', 'audio': 'Sound Lab', 'hello': 'SDK Hello', 'tiles': 'SDK Tiles', 'studio': 'SDK Studio', 'files': 'SDK Tally', 'online': 'SDK Online', 'gallery': 'Components', 'cards': 'Practice', 'native': 'SDK Water', 'probe': 'SDK Probe'}
 CAPS = set("net audio-out mic camera bluetooth location llm jit install-apps".split())
 CHUNK = 65536
 MAX_SIZE = 512 << 20

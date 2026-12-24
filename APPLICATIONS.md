@@ -4,6 +4,8 @@ Start with [project creation](PROJECTS.md). Run `./preview.sh postcard` for a co
 
 Use the generated project's relative imports. For example, from a sibling of the SDK, import `prefs "../odin-violet/violet/preferences"`. These packages work with the core backend. Only Studio screens need the native backend.
 
+See [Clock and background work](TIMING.md) for CPU locks, app-local reminders and countdown persistence.
+
 ## Permissions and manifests
 
 Place manifest.txt next to violet.json or use [generated capabilities](PACKAGING.md#project-settings) in violet.json. See the [camera example](examples/postcard/manifest.txt). Declare only capabilities you use, and explain them in a `why:` line. The build includes the file automatically.

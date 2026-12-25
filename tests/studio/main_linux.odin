@@ -15,6 +15,7 @@ main :: proc() {
 
 	c := d.canvas
 	if !ui.valid(c) || ui.valid({}) {return}
+	if !check_optical(c) || !check_fields(c) {return}
 	r := ui.rect(1, 2, 3, 4)
 	if r != (v.Rect{2, 4, 6, 8}) {return}
 	style := ui.text_style()

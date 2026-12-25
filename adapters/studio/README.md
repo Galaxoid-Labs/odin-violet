@@ -121,3 +121,24 @@ fade_above :: proc(c: v.Canvas, y: f32, h: f32)
 ## Verification
 
 Run `./test.sh` for host tests and ARM64 type checks. Run `./preview.sh tests/studio sdkuitest native` to link and exercise the Studio drawing API. Check for “Studio checks passed” and inspect the component gallery. This confirms execution and selected ABI results. It does not compare every pixel or establish phone performance.
+
+## Optical text alignment
+
+Studio positions labels by the **top of a line box**. The midpoint helpers center horizontally. For vertical alignment with switches, icons or adjacent numbers, measure the visible glyphs instead. All positions below use logical points.
+
+```odin
+// Measure on first layout and again when ui.refresh_look() reports a change.
+digits := ui.ink_bounds("08", .Readout_MD)
+top := ui.optical_top(digits, row.y + row.h/2)
+ui.one_line(c, .Readout_MD, value, row.x, top, row.w, palette.ink_1)
+
+// Center a short, fixed label in both directions.
+ui.optical_label(c, {24, 120, 120, 44}, "Done", .Label, palette.ink_1)
+```
+
+- `ink_bounds(sample, role)` returns a `Frame` relative to the original label position and an optional success flag. Native Studio renders white on a private black canvas and measures coverage above 32/255. Bearings can be negative. Empty, blank, multiline or invalid input, samples over 4096 bytes and advances over 360 points return false with a zero-width line-height fallback.
+- `optical_top(bounds, center_y)` computes the top for vertical centering. Use a stable sample per role and script, such as `08` for changing digits and `Hg` for Latin rows. Measure punctuation separately if needed.
+- `optical_origin(box, bounds, horizontal, vertical)` returns x and top. Each axis accepts `.Start`, `.Center` (default) or `.End`. The renderer can round to a whole point.
+- `optical_label(c, box, text, role, ink, horizontal, vertical)` measures and draws one complete label. It returns false for an invalid canvas, missing ink or insufficient room. It does not clip. For scrolling rows, cache the sample and pass the top to `one_line` or `one_line_end` to retain ellipsis and avoid measuring on every frame.
+
+Measurement allocates temporary native pixels. The resulting frame is a plain value. Refresh it after typography changes. Use regular native line heights for paragraph layout. Existing text functions keep their original behavior.

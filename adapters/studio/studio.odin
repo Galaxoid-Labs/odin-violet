@@ -224,6 +224,7 @@ text_style :: proc(role: Role = .Body) -> Style {
 foreign import bridge "system:studio_bridge"
 @(default_calling_convention="c")
 foreign bridge {
+	@(private) ovs_ink_bounds :: proc(text: Text, role: Role) -> Bounds ---
 	@(private) ovs_on :: proc() -> bool ---
 	@(private) ovs_gap :: proc() -> f32 ---
 	@(private) ovs_rect :: proc(x: f32, y: f32, w: f32, h: f32) -> Bounds ---

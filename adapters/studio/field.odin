@@ -140,6 +140,32 @@ field_event :: proc(e: ^Editor, f: Field, event: v.Event) -> bool {
 	return true
 }
 
+// Cache a stable representative baseline, never the user's text. In particular
+// changing the selection or typing a descender must not shift the whole line.
+@(private)
+Field_Ink :: struct {
+	style:  Style,
+	bounds: Frame,
+}
+
+@(private, thread_local)
+field_inks: [Role][3]Field_Ink
+
+@(private)
+field_text_top :: proc(f: Field, mode: Field_Mode, empty: bool) -> f32 {
+	b := f.bounds
+	if mode == .Multiline {return f32(b.y) / SCALE}
+	i := mode == .Password && !empty ? 2 : mode == .Integer || mode == .Decimal ? 1 : 0
+	entry := &field_inks[f.role][i]
+	style := text_style(f.role)
+	if entry.bounds.h == 0 || entry.style != style {
+		entry.style = style
+		entry.bounds = ink_bounds(i == 2 ? "*" : i == 1 ? "08" : "Hg", f.role)
+	}
+	center := (f32(b.y) + f32(b.h) / 2) / SCALE
+	return optical_top(entry.bounds, center)
+}
+
 draw_field :: proc(c: v.Canvas, e: ^Editor, f: Field, focused := true) {
 	b := f.bounds
 	height := line_height(f)
@@ -150,16 +176,18 @@ draw_field :: proc(c: v.Canvas, e: ^Editor, f: Field, focused := true) {
 	l := row_at(e, f, e.first_line)
 	x := f32(b.x) / SCALE
 	s := text(e)
+	text_y := field_text_top(f, e.mode, len(s) == 0)
+	if e.mode != .Multiline {b.y += (b.h - height) / 2}
 	if len(s) == 0 && f.placeholder != "" {
 		hint := f.placeholder
 		for len(hint) > 0 &&
 		    width(hint, f.role) > f32(b.w) / SCALE {hint = hint[:step(hint, len(hint), true)]}
-		label(c, hint, x, f32(b.y) / SCALE, f.role, f.hint)
+		label(c, hint, x, text_y, f.role, f.hint)
 	}
 	lo, hi := selection(e)
 	for i in 0 ..< count {
 		y := b.y + i * height
-		top := f32(y) / SCALE
+		top := text_y + f32(i * height) / SCALE
 		a, z := max(lo, l.start), min(hi, l.end)
 		if focused && a < z {
 			from := int(measure(e, s[l.start:a], f.role) * SCALE)

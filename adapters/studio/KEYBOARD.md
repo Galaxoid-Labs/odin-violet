@@ -152,3 +152,9 @@ Use a distinct app ID and storage prefix when adapting it.
 [Preview checks](../../tests/compat/native/editor.odin) run with
 `./preview.sh tests/compat/native sdkcpui native` or the full `./compat.sh`.
 They use the separate sdkcpui.test journal and never open the Notes notebook.
+
+## Centering input text
+
+Give `field` the full vertical bounds of a single-line control, inset horizontally for padding. For a 48-point input starting at y = 100, use `ui.field(ui.rect(24, 100, 312, 48), "Search")`. Remove old manual top offsets. Studio centers the placeholder, text, selection and caret within those bounds. It caches representative glyphs by style for regular, numeric and masked text, so edits do not shift the baseline. The field must be at least one native line high. Multiline fields start at the top and keep native line spacing and scrolling.
+
+The [Preview checks](../../tests/studio/optical_linux.odin) measure the actual rendered positions for text, addresses, numbers, password masks, hints, selections and carets. They also verify the top-aligned multiline layout.

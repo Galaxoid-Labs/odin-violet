@@ -2,6 +2,10 @@
 
 With the SDK’s `violet/` directory beside your app’s main.odin, use `import v "violet"` for application code and `import raw "violet/raw"` for the device ABI. The [bundled examples](examples/) live two directories below the SDK root and use `import v "../../violet"` instead. The platform reference is [VioletOS Open Runtime](https://github.com/Immortal-Protocols/VioletOS/tree/0b23070dde723306ecc7a61859d184f710fab2d7/runtime/open). The SDK targets little-endian ARM64. File descriptors are core:sys/posix.FD. Error is posix.Errno with .NONE for success. A second return value of bool instead indicates success when true. Check errors before using a result.
 
+## Single-line text alignment
+
+See [Studio optical alignment](adapters/studio/README.md#optical-text-alignment) for ink_bounds, optical_top, optical_origin and optical_label.
+
 ## Timers and background work
 
 See [Clock and the timing guide](TIMING.md) for ownership, lifecycle, permissions and recovery.

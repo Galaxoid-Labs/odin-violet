@@ -81,12 +81,20 @@ Preview returned Offline. Test Device mode, then drag in Simulate, center the st
 
 ## Keyboard and text editing
 
+Give single-line ui.field controls their full vertical bounds with horizontal padding only. draw_field centers the placeholder, text, caret and selection automatically. Remove manual top offsets. Multiline editors remain top-aligned. See [field alignment](../../adapters/studio/KEYBOARD.md#centering-input-text).
+
 - Use the native backend. Read adapters/studio/KEYBOARD.md and examples/notes/main_linux.odin. Run ./preview.sh notes for Notes (sdknotes). Preserve user notes. The sdkcpui probe tests a separate notebook.
 - Provide ui.Editor with a stable buffer and optional equal-size history buffer. Use set_text, insert, erase, move_cursor, select_range, undo and redo. Positions and capacity are UTF-8 byte offsets. Movement uses grapheme clusters. Password masks the field and disables clipboard export and history. It does not secure the buffer.
 - Use ui.focus with a single owned ui.Keyboard and defer ui.blur. Route events through keyboard_event before field_event. Inspect changed, rejected and submitted. Pass keyboard_timeout to v.wait_readable and run keyboard_tick for repeat and animation. Size content to keyboard_top, draw_field and then draw_keyboard last.
 - The native keyboard has text, address and number layouts. Use .Integer or .Decimal to filter numeric edits, validate the final value on submit, and use .Multiline for newlines. Copy into a separate app-local slice with copy_selection and paste using insert. Keep the notes storage prefix aligned with the app ID when copying this example.
 
 ## Native Violet controls
+
+### Optical alignment
+
+Use Studio's [optical text helpers](../../adapters/studio/README.md#optical-text-alignment) for single-line controls. The y input to one_line_mid is a line top. Cache ui.ink_bounds("08", .Readout_MD) for clocks or "Hg" for Latin row text per role at startup and when ui.refresh_look() returns true. Pass ui.optical_top(bounds, center_y) to one_line or one_line_end. Use optical_origin for independent axes and optical_label for a short fixed label that fits. Avoid per-frame measurement, preserve paragraph line heights, and check digits, punctuation, mixed roles and both themes in Preview.
+
+### Native controls and examples
 
 Run `./preview.sh gallery` for **Components**, the interactive native widget gallery. The separate `sdkuitest` screen is a static rendering check and ignores taps. See examples/gallery. Essentials and More contain 17 sections. Read adapters/studio/WIDGETS.md and examples/gallery/extras.odin for Collection, contextual actions, refresh, toolbars, grouped forms, pickers, loading, toasts and zoom. Schedule collection_tick even while holding still. Clear refreshing when work finishes. Keep viewer source pixels and toast strings alive.
 

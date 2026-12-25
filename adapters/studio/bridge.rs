@@ -443,3 +443,43 @@ pub unsafe extern "C" fn ovs_text_style(role: u32) -> Style {
         uppercase: st.uppercase,
     }
 }
+
+// Measure visible ink independently of the display, app clip, theme contrast
+// and previously drawn pixels. Use the same face and baseline as ovs_label.
+#[no_mangle]
+pub unsafe extern "C" fn ovs_ink_bounds(text: Text, role: u32) -> Bounds {
+    let empty = Bounds { x: 0, y: 0, w: 0, h: 0 };
+    let text = text.text();
+    if text.is_empty() || text.len() > 4096 || text.contains(['\n', '\r']) {
+        return empty;
+    }
+    FONT.with(|font| {
+        let st = style(role);
+        let advance = font.width(st, text);
+        if !(0.0..=360.0).contains(&advance) {
+            return empty;
+        }
+        // Pad for bearings, accents and descenders. Use integral point origins.
+        let pad = st.size.ceil() as usize + 4;
+        let w = 2 * (advance.ceil() as usize + 2 * pad);
+        let h = 2 * (st.line.ceil() as usize + 2 * pad);
+        let mut cv = Canvas::new(w, h);
+        font.label(&mut cv, st, text, pad as f32, pad as f32, 0xffffffff);
+        let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+        for (y, row) in cv.px.chunks_exact(w).enumerate() {
+            if let Some(left) = row.iter().position(|c| c & 255 > 32) {
+                x0 = x0.min(left);
+                x1 = x1.max(row.iter().rposition(|c| c & 255 > 32).unwrap() + 1);
+                y0 = y0.min(y);
+                y1 = y + 1;
+            }
+        }
+        if y1 == 0 { return empty; }
+        Bounds {
+            x: x0 as i32 - (2 * pad) as i32,
+            y: y0 as i32 - (2 * pad) as i32,
+            w: (x1 - x0) as i32,
+            h: (y1 - y0) as i32,
+        }
+    })
+}
